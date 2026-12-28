@@ -6,6 +6,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 const $=s=>document.querySelector(s);
@@ -20,13 +21,14 @@ try{rend=new THREE.WebGLRenderer({canvas:doek,antialias:true,powerPreference:'hi
 catch(e){$('#laadtekst').textContent='Je browser kan geen 3D (WebGL) tonen.';throw e}
 rend.toneMapping=THREE.AgXToneMapping;rend.shadowMap.enabled=true;rend.shadowMap.type=THREE.PCFSoftShadowMap;rend.shadowMap.autoUpdate=false;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.06,400);
-scene.fog=new THREE.Fog(0xb9c0c6,70,260);
+scene.fog=new THREE.Fog(0xb9c0c6,70,320);
 const sleep=new OrbitControls(cam,doek);
 Object.assign(sleep,{enableDamping:true,dampingFactor:.12,maxPolarAngle:Math.PI*.497,minDistance:1.2,maxDistance:55,screenSpacePanning:false,zoomToCursor:true});
 
-const zon=new THREE.DirectionalLight(0xfff0dc,1.9);zon.position.set(5.4+15,28,-14-26);zon.target.position.set(5.4,0,-14);scene.add(zon,zon.target);
-zon.castShadow=true;zon.shadow.mapSize.setScalar(licht?2048:4096);Object.assign(zon.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:5,far:75});zon.shadow.bias=-.0004;zon.shadow.normalBias=.03;zon.shadow.radius=3;
-const avondgroep=new THREE.Group();scene.add(avondgroep);
+// zelfde zon als in het Blender-model
+const ZON=new THREE.Vector3(-.5545,.742,-.3768),zon=new THREE.DirectionalLight(new THREE.Color().setRGB(1,.95,.86),4.8);zon.target.position.set(5.4,0,-14);zon.position.copy(zon.target.position).addScaledVector(ZON,45);scene.add(zon,zon.target);
+zon.castShadow=true;zon.shadow.mapSize.setScalar(licht?2048:4096);Object.assign(zon.shadow.camera,{left:-17,right:17,top:17,bottom:-17,near:5,far:90});zon.shadow.bias=-.0004;zon.shadow.normalBias=.03;zon.shadow.radius=1.6;
+const uAvond={value:0};
 
 // ---------------------------------------------------------------- texturen en materialen
 const tl=new THREE.TextureLoader(),tex={};
@@ -38,37 +40,59 @@ float ruis(vec3 p){return vn(p)*.55+vn(p*2.1)*.28+vn(p*4.3)*.17;}`;
 // zachte kleurvariatie in wereldcoordinaten, zoals in het Blender-model; blad houdt zijn gladde normalen
 function verrijk(m,o){
   m.onBeforeCompile=s=>{
-    s.vertexShader='varying vec3 vWp;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+    s.uniforms.uAvond=uAvond;
+    const bak=`#ifdef BAK\nattribute vec4 _dag;attribute vec4 _avond;varying vec3 vBak;uniform float uAvond;\n#endif\n`;
+    s.vertexShader='varying vec3 vWp;\n'+bak+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      #ifdef BAK
+      vBak=mix(_dag.rgb*_dag.rgb,_avond.rgb*_avond.rgb,uAvond)*2.;
+      #endif`).replace('#include <project_vertex>',`#include <project_vertex>
       vec4 wq=vec4(transformed,1.);
       #ifdef USE_INSTANCING
       wq=instanceMatrix*wq;
       #endif
       vWp=(modelMatrix*wq).xyz;`);
-    s.fragmentShader=RUIS+'\n'+s.fragmentShader;
+    s.fragmentShader='#ifdef BAK\nvarying vec3 vBak;\n#endif\n'+RUIS+'\n'+s.fragmentShader;
+    // omgevingslicht uit Blender in plaats van de gelijkmatige lucht; spiegeling dooft mee in donkere hoeken
+    s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_maps>',THREE.ShaderChunk.lights_fragment_maps
+      .replace('iblIrradiance += getIBLIrradiance( geometryNormal );',`#ifdef BAK
+        ${o.blad?'iblIrradiance+=vBak*PI*(.86+.2*geometryNormal.y);':'{float a=dot(getIBLIrradiance(normal),vec3(.33)),b=dot(getIBLIrradiance(nonPerturbedNormal),vec3(.33));iblIrradiance+=vBak*PI*clamp(a/max(b,1e-4),.6,1.5);}'}
+        #else
+        iblIrradiance+=getIBLIrradiance(geometryNormal);
+        #endif`)
+      .replace('radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );',`radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);
+        #ifdef BAK
+        radiance*=clamp(dot(vBak,vec3(.33))*PI/max(dot(getIBLIrradiance((viewMatrix*vec4(0.,1.,0.,0.)).xyz),vec3(.33))*.8,1e-4),.05,1.);
+        #endif`));
+    if(o.blad)s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_pars_fragment>',THREE.ShaderChunk.lights_physical_pars_fragment
+      .replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',`float dl=dot(geometryNormal,directLight.direction);float dotNL=saturate(dl*.55+.35);
+        float door=pow(saturate(dot(-geometryViewDir,directLight.direction)*.5+.5),4.);`)
+      .replace('vec3 irradiance = dotNL * directLight.color;','vec3 irradiance=dotNL*directLight.color;reflectedLight.directDiffuse+=directLight.color*material.diffuseColor*vec3(1.25,1.3,.55)*(.03+.17*door);').replace('reflectedLight.directSpecular += irradiance * BRDF_GGX(','reflectedLight.directSpecular+=saturate(dl)*directLight.color*BRDF_GGX('));
     if(o.ruis)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       {float n=smoothstep(.25,.75,ruis(vWp*${o.ruis[0].toFixed(3)}));${o.naar?`diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${o.naar.map(x=>x.toFixed(4))}),n);`:`diffuseColor.rgb*=mix(${o.ruis[1].toFixed(3)},${o.ruis[2].toFixed(3)},n);`}}`);
     if(o.dof)s.fragmentShader=s.fragmentShader.replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectSpecular*=.12;reflectedLight.directSpecular*=.25;');
     if(o.blad)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0'));
   };
-  m.customProgramCacheKey=()=>JSON.stringify(o);return m;
+  m.customProgramCacheKey=()=>JSON.stringify(o)+(m.defines?.BAK?'b':'');return m;
 }
 const kleur=(a,k=1)=>new THREE.Color().setRGB(a[0]*k,a[1]*k,a[2]*k);
 const NOR={brick_col:'brick_n',paver_col:'paver_n',tegel_col:'tegel_n',wood_col:'wood_n'},NS={brick_col:1.3,paver_col:1.2,tegel_col:.6,wood_col:.5};
 const VAR={Baksteen:[.6,.88,1.15],Rollaag:[.6,.88,1.15],'Klinkers waalformaat':[.7,.95,1.4],'Terrastegel beige 80x80':[.5,.92,1.04],'Dakpan antraciet':[2.2,.72,1.28],Zand:[.12,.6,1.2],'Klinkers oprit':[.5,.85,1.12],'Klinkers weg':[.5,.85,1.12],Flagstone:[2.2,.74,1.18],Aarde:[.8,.8,1.12],Bodem:[.5,.8,1.15]};
-const mats={},gloei=[];
+const mats={},gloei=[],BLAD={Klimop:'klimopblad',Boomblad:'blad',Struik:'blad',Haagblad:'blad','Haagblad rood':'blad',Hosta:'blad',Groente:'blad'};
 function materiaal(n,d={}){
   if(mats[n])return mats[n];
   const S=o=>new THREE.MeshStandardMaterial({side:THREE.DoubleSide,...o});let m;
-  if(n.startsWith('W ')&&n!=='W gaas'){const k=n.slice(2);m=verrijk(S({map:T(k+'_c'),normalMap:T(k+'_n',false),roughness:.95,envMapIntensity:.9,color:kleur([1,1,1],k==='grind'?1.1:1)}),{dof:1,ruis:k==='grind'?[.9,.86,1.1]:[.45,.72,1.3]});m.normalScale.setScalar(k==='grind'?.9:.55)}
+  if(n.startsWith('W ')&&n!=='W gaas'){const k=n.slice(2);m=verrijk(S({map:T(k+'_c'),normalMap:T(k+'_n',false),roughness:.95,color:kleur([1,1,1],k==='grind'?1.1:1)}),{dof:1,ruis:k==='grind'?[.9,.86,1.1]:[.45,.72,1.3]});m.normalScale.setScalar(k==='grind'?.9:.55)}
   else if(n==='W gaas')m=S({map:T('gaas'),transparent:true,depthWrite:false,roughness:.5});
-  else if(n==='Glas'||n==='Lichtstraatglas')m=S({color:0x10181a,transparent:true,opacity:.16,roughness:.03,metalness:0,envMapIntensity:1.6,depthWrite:false});
-  else if(n==='Glas boven')m=S({color:0x141c22,transparent:true,opacity:.62,roughness:.03,envMapIntensity:2.2,depthWrite:false});
+  else if(n==='Glas'||n==='Lichtstraatglas')m=S({color:0x10181a,transparent:true,opacity:.12,roughness:.02,metalness:0,envMapIntensity:1.3,depthWrite:false});
+  else if(n==='Glas boven')m=S({color:0x141c22,transparent:true,opacity:.6,roughness:.02,envMapIntensity:1.4,depthWrite:false});
   else if(n==='Vlam')m=new THREE.MeshBasicMaterial({color:kleur([2.4,.75,.12]),transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   else if(n==='Cortenstaal')m=verrijk(S({color:kleur([.107,.027,.0116]),roughness:.85}),{ruis:[7,1,1],naar:[.434,.122,.037]});
   else if(n==='Flagstone')m=verrijk(S({vertexColors:true,roughness:.75}),{ruis:VAR[n]});
-  else if(d.leaf)m=verrijk(S({vertexColors:true,roughness:.7,color:kleur([1.12,1.16,.98]),...(n==='Klimop'?{map:T('klimopblad'),alphaTest:.45}:{})}),{blad:1,dof:1,ruis:[1.1,.66,1.3]});
+  else if(d.leaf)m=verrijk(S({vertexColors:true,roughness:.7,color:kleur(BLAD[n]?[1.15,1.2,1.05]:[1,1.03,.92]),...(BLAD[n]?{map:T(BLAD[n]),alphaTest:.4}:{})}),{blad:1,dof:1,ruis:[1.1,.66,1.3]});
   else if(d.map){const t=d.tint||[1,1,1];m=S({map:T(d.map),normalMap:T(NOR[d.map]||d.map.replace('_diff','_n'),false),color:kleur(t),roughness:Math.max(d.rough||.8,d.map==='wood_col'?.7:.8)});m.normalScale.setScalar(NS[d.map]||.8);if(VAR[n])verrijk(m,{ruis:VAR[n]});else if(d.map==='wood_col')verrijk(m,{ruis:[1.6,.88,1.12]})}
   else{m=S({color:kleur(d.color||[.5,.5,.5]),roughness:d.rough??.6,metalness:d.metal||0});if(VAR[n])verrijk(m,{ruis:VAR[n]})}
+  if(!m.isMeshBasicMaterial&&!m.transparent&&n!=='gras-spriet'){if(!Object.hasOwn(m,'onBeforeCompile'))verrijk(m,{});m.defines={...m.defines,BAK:''}}
+  if(n==='gras-spriet')m.defines={...m.defines,BAK:''};
   if(d.emit){m.emissive=kleur(d.emit);gloei.push(m)}
   m.name=n;return mats[n]=m;
 }
@@ -93,18 +117,19 @@ function pol(r,n,spreid,h,b,c0,c1){
 }
 const GRAS={'W gras':[330,16,.05,.085,.0024,[.03,.085,.011],[.165,.30,.05]],'W gazon':[900,14,.03,.032,.0016,[.03,.102,.012],[.15,.30,.042]],'W sedum':[520,14,.04,.045,.0035,[.089,.15,.03],[.3,.27,.065]]};
 function gras(mesh,naam){
-  const [dicht,n,sp,h,b,c0,c1]=GRAS[naam],r=zaad(7),g=mesh.geometry,P=g.attributes.position,I=g.index,v=[new THREE.Vector3,new THREE.Vector3,new THREE.Vector3],opp=[],tri=[];let som=0;
+  const [dicht,n,sp,h,b,c0,c1]=GRAS[naam],r=zaad(7),g=mesh.geometry,P=g.attributes.position,LD=g.attributes._dag,LA=g.attributes._avond,I=g.index,v=[new THREE.Vector3,new THREE.Vector3,new THREE.Vector3],opp=[],tri=[];let som=0;
   mesh.updateWorldMatrix(true,false);
   for(let i=0;i<I.count;i+=3){const q=[0,1,2].map(k=>new THREE.Vector3().fromBufferAttribute(P,I.getX(i+k)).applyMatrix4(mesh.matrixWorld));
     const mx=(q[0].x+q[1].x+q[2].x)/3,mz=-(q[0].z+q[1].z+q[2].z)/3;if(mx<-1||mx>10.9||mz<2||mz>24)continue;
-    const a=v[0].subVectors(q[1],q[0]).cross(v[1].subVectors(q[2],q[0])).length()/2;if(a<1e-6)continue;som+=a;opp.push(som);tri.push(q)}
+    const a=v[0].subVectors(q[1],q[0]).cross(v[1].subVectors(q[2],q[0])).length()/2;if(a<1e-6)continue;som+=a;opp.push(som);q.i=I.getX(i);tri.push(q)}
   if(!som)return;
   const N=Math.min(licht?9000:42000,Math.round(som*dicht*(licht?.4:1))),soort=3,per=Math.ceil(N/soort),M=new THREE.Matrix4,Q=new THREE.Quaternion,E=new THREE.Euler,S=new THREE.Vector3,W=new THREE.Vector3,uit=new THREE.Group;
   const m=materiaal('gras-spriet',{leaf:1});
-  for(let s=0;s<soort;s++){const im=new THREE.InstancedMesh(pol(r,n,sp,h,b,c0,c1),m,per);
+  for(let s=0;s<soort;s++){const im=new THREE.InstancedMesh(pol(r,n,sp,h,b,c0,c1),m,per),zd=new Uint8Array(per*4),za=new Uint8Array(per*4);
     for(let i=0;i<per;i++){const x=r()*som;let lo=0,hi=opp.length-1;while(lo<hi){const k=lo+hi>>1;opp[k]<x?lo=k+1:hi=k}
       let a=r(),c=r();if(a+c>1){a=1-a;c=1-c}const [p,q,t]=tri[lo];W.copy(p).addScaledVector(v[0].subVectors(q,p),a).addScaledVector(v[1].subVectors(t,p),c);
-      const g=.75+.5*Math.sin(W.x*2.1+Math.sin(W.z*1.7)*1.5)*Math.sin(W.z*1.9+1);S.setScalar((.7+r()*.6)*(naam==='W gras'?.75+g*.45:1));E.set((r()-.5)*.3,r()*6.283,(r()-.5)*.3);im.setMatrixAt(i,M.compose(W,Q.setFromEuler(E),S))}
+      const g=.75+.5*Math.sin(W.x*2.1+Math.sin(W.z*1.7)*1.5)*Math.sin(W.z*1.9+1);S.setScalar((.7+r()*.6)*(naam==='W gras'?.75+g*.45:1));E.set((r()-.5)*.3,r()*6.283,(r()-.5)*.3);im.setMatrixAt(i,M.compose(W,Q.setFromEuler(E),S));for(let c=0;c<3;c++){zd[i*4+c]=LD.getComponent(tri[lo].i,c)*255;za[i*4+c]=LA.getComponent(tri[lo].i,c)*255}}
+    im.geometry.setAttribute('_dag',new THREE.InstancedBufferAttribute(zd,4,true));im.geometry.setAttribute('_avond',new THREE.InstancedBufferAttribute(za,4,true));
     im.receiveShadow=true;im.userData.geenAO=true;im.computeBoundingSphere();uit.add(im)}
   return uit;
 }
@@ -121,7 +146,7 @@ function bomen(lijst){
 // ---------------------------------------------------------------- versies laden
 const lader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const versies=await (await fetch('versies.json')).json(),klaar=new Map();
-let nu=null,avond=false,lopen=false,verzoek=0;
+let comp=null,gloed=null,nu=null,avond=false,lopen=false,verzoek=0;
 async function haal(url,voort){
   const r=await fetch(url);if(!r.ok)throw Error(r.status);const tot=+r.headers.get('content-length')||5e6,l=r.body.getReader(),d=[];let n=0;
   for(;;){const {done,value}=await l.read();if(done)break;d.push(value);n+=value.length;voort(Math.min(1,n/tot))}
@@ -135,7 +160,8 @@ async function laadVersie(id){
   g.traverse(o=>{if(!o.isMesh)return;
     const n=o.material.name,d=meta.mats[n]||{};o.material=materiaal(n,d);const door=o.material.transparent;
     o.castShadow=!door&&!n.startsWith('W ');o.receiveShadow=!door;o.userData.geenAO=door||!!d.leaf;
-    if(o.isInstancedMesh){if(d.leaf)for(let i=0;i<o.count;i++){const k=.82+r()*.36;o.setColorAt(i,K.setRGB(k*(.94+r()*.12),k,k*(.92+r()*.16)))}o.computeBoundingSphere()}
+    if(o.isInstancedMesh){if(d.leaf)for(let i=0;i<o.count;i++){const k=.82+r()*.36;o.setColorAt(i,K.setRGB(k*(.94+r()*.12),k,k*(.92+r()*.16)))}o.computeBoundingSphere();
+      const k=[o.name,o.parent?.name].map(x=>/^I(\d+)$/.exec(x)?.[1]).find(x=>x);if(k!=null){const I=meta.inst[+k];o.geometry=o.geometry.clone();for(const [a,b] of [['_dag','_DAG'],['_avond','_AVOND']]){const q=atob(I[b]),z=new Uint8Array(o.count*4);for(let i=0;i<o.count;i++)for(let c=0;c<3;c++)z[i*4+c]=q.charCodeAt(i*3+c);o.geometry.setAttribute(a,new THREE.InstancedBufferAttribute(z,4,true))}}}
     if(GRAS[n])extra.push([o,n])});
   for(const [o,n] of extra){const x=gras(o,n);if(x)g.add(x)}
   g.add(bomen(meta.trees));
@@ -143,25 +169,11 @@ async function laadVersie(id){
   meta.walk.kaart=kaart;$('#balk').style.width='100%';
   const v={id,g,meta};klaar.set(id,v);return v;
 }
-// lampen: bij versies zonder eigen avondverlichting alleen het licht uit het huis
-let huislampen=null;
-async function lampen(v){
-  avondgroep.clear();if(!avond)return;
-  let L=v.meta.lights;if(!L.length){huislampen??=(await (await fetch(A+'modellen/v2.json')).json()).lights.filter(l=>/Woonkamer|Slaapkamer|Wandlamp/.test(l.name));L=huislampen}
-  const paar={};L=L.filter(l=>l.name!=='Interieurlicht').flatMap(l=>{const b=l.name.replace(/\.\d+$/,'');if(!/Padlamp|Hanglamp/.test(b))return[l];if(paar[b]){paar[b].e+=l.e;paar[b].pos=paar[b].pos.map((x,i)=>x+(l.pos[i]-x)/(paar[b].n++||2));return[]}paar[b]={...l,n:2,pos:[...l.pos]};return[paar[b]]});
-  for(const l of L){
-    const c=kleur(l.c),pi2=4*Math.PI**2;let q;
-    if(/Woonkamer|Slaapkamer/.test(l.name)){q=new THREE.PointLight(c,l.e/pi2*3,l.name[0]==='W'?7:4,1.6);q.position.set(l.pos[0],l.pos[1]-.4,l.pos[2]+(l.name[0]==='W'?.6:0))}
-    else if(l.type==='POINT'){q=new THREE.PointLight(c,l.e/pi2*(/Vuur/.test(l.name)?3.4:3.2),/Vuur/.test(l.name)?11:4,1.8);q.position.set(l.pos[0],l.pos[1]+(/Vuur/.test(l.name)?.35:.12),l.pos[2])}
-    else{q=new THREE.SpotLight(c,l.e/(l.type==='AREA'?Math.PI*2.2:pi2)*2.6,7,l.type==='AREA'?1.35:Math.min(1.4,l.angle/2||.8),.9,1.7);q.position.set(...l.pos);q.target.position.set(...l.pos.map((x,i)=>x+l.dir[i]));avondgroep.add(q.target)}
-    avondgroep.add(q);
-  }
-}
 async function zetLicht(){
   const w=avond?'avond':'dag',l=await haalLucht(w);if(w!==(avond?'avond':'dag'))return;
-  scene.environment=l.env;scene.background=l.b;scene.backgroundIntensity=avond?.5:2;scene.environmentIntensity=avond?.62:.86;
-  rend.toneMappingExposure=avond?3.2:2.5;scene.fog.color.set(avond?0x141c2b:0xaeb6bd);zon.visible=!avond;for(const m of gloei)m.emissiveIntensity=avond?1.3:.55;
-  if(nu)await lampen(nu);rend.shadowMap.needsUpdate=true;vies();
+  scene.environment=l.env;scene.background=l.b;scene.backgroundIntensity=avond?.4:2;scene.environmentIntensity=1;uAvond.value=avond?1:0;
+  rend.toneMappingExposure=avond?3.6:1.55;scene.fog.color.set(avond?0x232a3a:0xb4c3d2);zon.visible=!avond;for(const m of gloei)m.emissiveIntensity=avond?1.2:.5;
+  if(gloed)gloed.enabled=avond;rend.shadowMap.needsUpdate=true;vies();
 }
 async function kies(id,start){
   const mijn=++verzoek;let v;
@@ -230,13 +242,13 @@ st.addEventListener('pointerdown',e=>{sid=e.pointerId;vlucht=null;st.setPointerC
 for(const n of ['pointerup','pointercancel'])st.addEventListener(n,()=>{sid=null;stok.x=stok.y=0;kn.style.transform='';vies()});
 
 // ---------------------------------------------------------------- tekenen: alleen als er iets verandert
-let comp=null,ao=null;
+let ao=null;
 if(!licht){
   comp=new EffectComposer(rend,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4}));comp.addPass(new RenderPass(scene,cam));
-  ao=new GTAOPass(scene,cam,4,4);ao.updateGtaoMaterial({radius:.55,distanceExponent:1.4,thickness:1.2,scale:1.25,samples:12});ao.blendIntensity=.9;
+  ao=new GTAOPass(scene,cam,4,4);ao.updateGtaoMaterial({radius:.55,distanceExponent:1.4,thickness:1.2,scale:1.25,samples:12});ao.blendIntensity=.6;
   // doorzichtig glas, gaas en los blad horen niet in de schaduwberekening
   ao.overrideVisibility=function(){this.scene.traverse(o=>{this._visibilityCache.set(o,o.visible);if(o.isPoints||o.isLine||o.userData.geenAO)o.visible=false})};
-  comp.addPass(ao);comp.addPass(new OutputPass());
+  gloed=new UnrealBloomPass(new THREE.Vector2(256,256),.22,.5,1);gloed.enabled=false;comp.addPass(ao);comp.addPass(gloed);comp.addPass(new OutputPass());
 }
 let vuil=3,schaal=1,traag=0,snel=0,rustig=0,oud=0,aoBij=!0;
 function vies(){vuil=Math.max(vuil,2)}

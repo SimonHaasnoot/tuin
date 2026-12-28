@@ -825,11 +825,12 @@ def layer(lc,n):
 layer(bpy.context.view_layer.layer_collection,SRC.name).exclude=True
 
 # ================= LICHT + CAMERA'S
-w=bpy.data.worlds.new('Bewolkt');sc.world=w
+w=bpy.data.worlds.new('Zonnig');sc.world=w
 if w.node_tree is None:w.use_nodes=True
-N,L=w.node_tree.nodes,w.node_tree.links;N.clear();o=N.new('ShaderNodeOutputWorld');bg=N.new('ShaderNodeBackground');e=N.new('ShaderNodeTexEnvironment');e.image=img(A+'/sky.hdr');mp_=N.new('ShaderNodeMapping');tc=N.new('ShaderNodeTexCoord')
-mp_.inputs['Rotation'].default_value=(0,0,math.radians(100));L.new(tc.outputs['Generated'],mp_.inputs[0]);L.new(mp_.outputs[0],e.inputs[0]);L.new(mul(N,L,e.outputs[0],1,(.96,1.0,1.07)),bg.inputs[0]);L.new(bg.outputs[0],o.inputs[0]);bg.inputs[1].default_value=1.0
-su=bpy.data.lights.new('Zon (zwak, bewolkt)','SUN');su.energy=.5;su.angle=math.radians(40);so=bpy.data.objects.new('Zon',su);coll('Daglicht').objects.link(so);so.rotation_euler=(math.radians(48),0,math.radians(150))
+N,L=w.node_tree.nodes,w.node_tree.links;N.clear();o=N.new('ShaderNodeOutputWorld');bg=N.new('ShaderNodeBackground');e=N.new('ShaderNodeTexEnvironment');e.image=img(A+'/sky_zon.hdr');mp_=N.new('ShaderNodeMapping');tc=N.new('ShaderNodeTexCoord')
+mp_.inputs['Rotation'].default_value=(0,0,0);L.new(tc.outputs['Generated'],mp_.inputs[0]);L.new(mp_.outputs[0],e.inputs[0]);L.new(mul(N,L,e.outputs[0],1,(1.,1.0,1.0)),bg.inputs[0]);L.new(bg.outputs[0],o.inputs[0]);bg.inputs[1].default_value=1.0
+ZON=Vector((-math.cos(math.radians(34.2)),math.sin(math.radians(34.2)),0))*math.cos(math.radians(47.9))+Vector((0,0,math.sin(math.radians(47.9))))   # richting naar de zon, gelijk aan de lucht
+su=bpy.data.lights.new('Zon','SUN');su.energy=4.8;su.color=(1.0,.95,.86);su.angle=math.radians(.6);so=bpy.data.objects.new('Zon',su);coll('Daglicht').objects.link(so);so.rotation_euler=(-ZON).to_track_quat('-Z','Y').to_euler()
 def cam(name,loc,look=None,lens=None,M3=None):
     c=bpy.data.cameras.new(name);c.sensor_width=36;c.lens=lens;c.clip_end=600;c.clip_start=.05;o=bpy.data.objects.new(name,c);coll('Licht en camera').objects.link(o);o.location=loc
     if M3 is not None:o.matrix_world=Matrix.Translation(loc)@M3.to_4x4()
@@ -855,13 +856,14 @@ ct=cam('Camera 5 - bovenaanzicht',(PW/2,PL/2,60),(PW/2,PL/2,0),50);ct.data.type=
 sc.camera=c1
 sc.render.engine='CYCLES';cy=sc.cycles;cy.samples=128;cy.use_adaptive_sampling=True;cy.adaptive_threshold=.03;cy.use_denoising=True;cy.denoiser='OPENIMAGEDENOISE';cy.max_bounces=6;cy.diffuse_bounces=3;cy.glossy_bounces=3;cy.transmission_bounces=4;cy.transparent_max_bounces=12;cy.caustics_reflective=False;cy.caustics_refractive=False
 sc.render.resolution_x=2000;sc.render.resolution_y=1126;sc.render.use_persistent_data=True
-sc.view_settings.exposure=1.5;sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast' if 'AgX - Medium High Contrast' in [l.name for l in sc.view_settings.bl_rna.properties['look'].enum_items] else 'None'
+sc.view_settings.exposure=.6;sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast' if 'AgX - Medium High Contrast' in [l.name for l in sc.view_settings.bl_rna.properties['look'].enum_items] else 'None'
 if ONTW:
     sc.name='Dag';w2=w.copy();w2.name='Schemering';bpy.context.window.scene=sc;bpy.ops.scene.new(type='LINK_COPY');s2=bpy.context.window.scene;s2.name='Avond';s2.world=w2;s2.use_fake_user=True;bpy.context.window.scene=sc
     print('SCENES',[x.name for x in bpy.data.scenes],s2 is sc)
-    n2=w2.node_tree;m2=next(n for n in n2.nodes if n.type=='MIX');m2.inputs[7].default_value=(.42,.60,1.0,1);next(n for n in n2.nodes if n.type=='BACKGROUND').inputs[1].default_value=.27
+    n2=w2.node_tree;m2=next(n for n in n2.nodes if n.type=='MIX');m2.inputs[7].default_value=(.62,.66,1.0,1);next(n for n in n2.nodes if n.type=='TEX_ENVIRONMENT').image=img(A+'/sky_avond.hdr');next(n for n in n2.nodes if n.type=='BACKGROUND').inputs[1].default_value=.17
     s2.collection.children.unlink(cols['Daglicht']);sc.collection.children.unlink(cols['Avondlicht']);s2.view_settings.exposure=1.7
     for sc_ in (sc,s2):sc_.camera=next(o for o in bpy.data.objects if o.name.startswith('Camera 10'))
+bpy.context.preferences.filepaths.save_version=0   # geen reservekopieen
 if os.environ.get('PACK'):
     bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=OUT,compress=True)
 else:bpy.ops.wm.save_as_mainfile(filepath=OUT,compress=False)

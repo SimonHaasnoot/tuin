@@ -11,6 +11,7 @@ Settings → Pages → *Deploy from a branch* → `main` / `(root)` → Save.
 
 ## Versie toevoegen
 1. Exporteer het Blender-bestand: `python web_export.py tuin.blend v3.glb v3.json`
+   (Blender rekent dan ook het hemellicht en de lampen uit; met `SPP=64` duurt dat enkele minuten.)
 2. Comprimeer: `npx @gltf-transform/cli meshopt v3.glb assets/modellen/v3.glb --level high`
 3. Zet `v3.json` ook in `assets/modellen/` en voeg de versie toe aan `versies.json`.
 
