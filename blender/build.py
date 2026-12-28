@@ -569,8 +569,8 @@ def zt(x,y):
 # ================= TERRAS (TERRAS=1): huisbreed, 3,0 m diep aan de zijkanten, 3,5 m in het midden, ronde treden
 TERRAS=bool(os.environ.get('TERRAS'));TX0,TX1=HX0,10.70;TD0,TD1=(3.6,4.1) if V2 else (3.0,3.5);TZ=.012;RIS,TREAD,NST=.08,.38,2;SXA,SXB=5.13,8.25
 TM=(TX0+TX1)/2;_c=(TX1-TX0)/2;_s=TD1-TD0;TR=(_c*_c+_s*_s)/(2*_s);TCY=HY1+TD1-TR   # cirkelboog van de voorrand
-if V4:TM,TR,TX0=8.6,5.0,3.84;TCY=HY1+3.5-TR;SXA,SXB=5.90,8.10   # een doorlopende bocht: van de schutting langs smallere treden terug naar de zijgevel
-def tfront(x,off=0):return TCY+math.sqrt((TR+off)**2-(x-TM)**2)
+if V4:TM,TR,TX0=8.75,3.70,5.051;TCY=HY1;SXA,SXB=6.10,8.10   # ronde rand die eindigt op de hoek van de woning
+def tfront(x,off=0):return TCY+math.sqrt(max(0,(TR+off)**2-(x-TM)**2))
 def interras(x,y,e=0):return TERRAS and TX0-e<x<TX1+e and HY1-.05<y<tfront(min(max(x,TX0),TX1))+e
 def intrede(x,y,e=0):return TERRAS and SXA-e<x<SXB+e and HY1<y<tfront(min(max(x,TX0),TX1),NST*TREAD)+e
 ss=lambda a,b,v:(lambda t:t*t*(3-2*t))(min(1,max(0,(v-a)/(b-a))))

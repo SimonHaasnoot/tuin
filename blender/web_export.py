@@ -339,7 +339,7 @@ for j in range(NY):
         h=r[0].z;H[j,i]=h
         if (r[2] in soil and not 6.6<y<6.9) or h>.42:   # strook onder de poort is begaanbaar
             B[j,i]=True;continue
-        for dz in(.45,.95,1.5):
+        for dz in(.50,.95,1.5):   # tot 30 cm hoog kun je opstappen
             f=bv.find_nearest(Vector((x,y,h+dz)),.2)
             if f[0] is not None:B[j,i]=True;break
 G=np.where(B|np.isnan(H),255,np.clip(np.nan_to_num(H)*100+100,0,254)).astype('u1')

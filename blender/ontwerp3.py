@@ -77,12 +77,12 @@ PHE=spline([(3.58,16.46),(3.66,17.0),(3.50,17.6),(3.10,18.3),(2.65,18.95),(2.1,1
 circ=lambda r,n=72:[(PC[0]+r*math.cos(2*math.pi*i/n),PC[1]+r*math.sin(2*math.pi*i/n)) for i in range(n)]
 fr_=lambda a,b,off=0,n=14:[(a+(b-a)*i/n,tfront(a+(b-a)*i/n,off)) for i in range(n+1)]
 FXI=10.74
-P1=fr_(8.13,10.70,.012)+[(FXI,18.0)]+spline([(FXI,18.0),(9.8,18.28),(8.95,18.22),(8.38,17.88),(8.13,17.36)])[1:]
+P1=fr_(8.13,10.70,.012)+[(FXI,18.0)]+spline([(FXI,18.0),(9.8,18.28),(8.95,18.22),(8.38,17.93),(8.13,17.48)])[1:]
 P2=spline([(FXI,18.0),(9.8,18.30),(9.30,18.9),(9.25,19.6),(9.65,20.3),(FXI,20.6)])
-P3=spline([(FXI,22.12),(10.0,22.02),(9.25,21.5),(8.75,20.7),(8.32,19.7),(8.06,18.8),(8.02,18.1),(8.13,17.42)])+spline([(8.13,17.42),(8.38,17.89),(8.95,18.23),(9.8,18.29)])[1:-1]+P2[4:]
+P3=spline([(FXI,22.12),(10.0,22.02),(9.25,21.5),(8.75,20.7),(8.32,19.7),(8.06,18.8),(8.02,18.1),(8.13,17.54)])+spline([(8.13,17.54),(8.38,17.94),(8.95,18.23),(9.8,18.29)])[1:-1]+P2[4:]
 _op=lambda f_,o:(TM+(TR+o)*math.cos(f_),TCY+(TR+o)*math.sin(f_))
-_fi=lambda o:math.acos((SXA-.015-TM)/(TR+o));_ft=math.radians(152);_of=lambda f_:.10+.69*(1-ss(math.radians(128),_ft+.02,f_))**.8      # halve maan: even breed als de treden, loopt spits toe bij de zijgevel
-P4=[_op(f_,.012) for f_ in np.linspace(_fi(.012),_ft,34)]+[_op(_ft+.012,.055)]+[_op(f_,_of(f_)) for f_ in np.linspace(_ft,_fi(.79),40)]
+_fi=lambda o:math.acos((SXA-.015-TM)/(TR+o))
+P4=[_op(f_,.012) for f_ in np.linspace(_fi(.012),math.pi,40)]+[(5.035,12.985),(TM-TR-.79,12.985)]+[_op(f_,.79) for f_ in np.linspace(math.pi,_fi(.79),44)]
 P5=[(.53,7.05),(.86,7.05),(.86,13.1),(.72,13.4),(.53,13.4)]
 P7=spline([(1.97,16.60),(2.8,16.55),(3.36,16.70),(3.46,17.12),(3.05,17.52),(2.35,17.54),(1.94,17.2)],True)
 aA=[(PC[0]+q*math.cos(a),PC[1]+q*math.sin(a)) for a in np.linspace(math.radians(78),math.radians(-22),36) for q in [RB+.04 if a>math.radians(31) else PR+.03]]
@@ -90,21 +90,19 @@ P8=[(7.15,23.55),(3.0,23.60)]+aA+spline([aA[-1],(4.9,20.98),(5.6,20.92),(6.25,21
 PL_={'Bak 1 terras':(P1,.14),'Bak 2 boom':(P2,.20),'Bak 3 schutting':(P3,-.02),'Bak 4 terrashoek':(P4,.12),'Bak 5 zijgevel':(P5,.07),'Bak 7 lavendel':(P7,HZ+.10),'Bak 8 siergrassen':(P8,-.02)}
 LAWN=spline([(3.62,16.55),(3.98,17.05),(4.55,17.66),(5.4,18.16),(6.12,18.72),(6.62,19.5),(6.80,20.3),(6.72,20.95),(6.45,21.2)])+[(5.6,21.2),(4.9,21.2)]+[(PC[0]+(PR+.012)*math.cos(a),PC[1]+(PR+.012)*math.sin(a)) for a in np.linspace(math.radians(-22),math.radians(-116),24)]+[(1.7,19.3),(3.0,17.3)]
 def ovaal(x,y,a,b,rot,n=22):return [(x+a*math.cos(t)*math.cos(rot)-b*math.sin(t)*math.sin(rot),y+a*math.cos(t)*math.sin(rot)+b*math.sin(t)*math.cos(rot)) for t in [2*math.pi*k/n for k in range(n)]]
-STAP=[ovaal(x,y,a,b,2.15) for x,y,a,b in ((5.94,18.98,.35,.23),(5.50,19.30,.33,.22),(5.05,19.61,.35,.23),(4.60,19.92,.33,.22),(4.14,20.22,.35,.22))]   # stapstenen naar het vuur
-OP=[(3.27,17.96),(3.62,18.17),(3.26,18.78),(2.90,18.57)]                                                                        # opstap bij de hangmat
 S2=(2.28,6.80,5.015,12.90);YS=9.0                        # tegen de zijgevel: x0,y0,x1,y1; scheiding schuurtje/overkapping
 S2P=[(S2[0]-.02,S2[1]-.02),(S2[2]+.02,S2[1]-.02),(S2[2]+.02,S2[3]+.045),(S2[0]-.02,S2[3]+.05)]
 KL=spline([(9.67,22.9),(8.85,22.55),(8.0,21.8),(7.52,20.8),(7.32,19.7),(6.80,18.70),(5.95,17.85),(4.98,17.28),(4.22,16.45),(3.80,15.5),(3.42,14.5),(2.75,13.68),(1.98,13.22),(1.58,12.3),(1.55,10.5),(1.55,8.5),(1.42,6.95)],d=.05);KL2=spline([(7.87,23.45),(7.86,23.0),(7.95,22.35)],d=.05)
 def verh(x,y):return G0*ss(11.8,16.4,y)*(1-ss(20.2,22.9,y)*ss(5.3,6.6,x))
-terP=[(TX0+.02,HY1-.08)]+fr_(TX0+.02,TX1-.02,-.05,70)+[(TX1-.02,HY1),(5.03,HY1),(5.03,HY1-.08)];trP=[(SXA+.02,HY1+2)]+fr_(SXA+.02,SXB-.02,NST*TREAD-.05,12)+[(SXB-.02,HY1+2)]
+terP=[(TX0+.02,HY1)]+fr_(TX0+.02,TX1-.02,-.05,70)+[(TX1-.02,HY1)];trP=[(SXA+.02,HY1+2)]+fr_(SXA+.02,SXB-.02,NST*TREAD-.05,12)+[(SXB-.02,HY1+2)]
 RND=[(.5,6.8),(3.08,6.8),(3.08,6.78),(5.02,6.78),(5.02,HY1),(FXI,HY1),(FXI,23.24),(8.44,23.24),(8.44,23.62),(.5,23.62)]
 def inP(x,y):
     r=np.zeros(np.shape(x),bool)
     for P,_ in PL_.values():r|=pip(P,x,y)
     return r
-blok=lambda x,y:pip(terP,x,y)|pip(trP,x,y)|(np.hypot(np.asarray(x)-PC[0],np.asarray(y)-PC[1])<PR)|inP(x,y)|pip(S2P,x,y)|pip(PH,x,y)|np.any([pip(q,x,y) for q in STAP+[OP]],axis=0)
+blok=lambda x,y:pip(terP,x,y)|pip(trP,x,y)|(np.hypot(np.asarray(x)-PC[0],np.asarray(y)-PC[1])<PR)|inP(x,y)|pip(S2P,x,y)|pip(PH,x,y)
 hoekP=lambda x,y:((np.asarray(y)>20.6)&(np.asarray(x)<3.3))|((np.asarray(y)>19.4)&(np.asarray(x)<1.85))
-polysA=[dens(RND)]+[dens(P) for P,_ in PL_.values()]+[circ(PR),dens(terP),dens(trP),dens(S2P),dens(PH)]+[dens(q) for q in STAP+[OP]]
+polysA=[dens(RND)]+[dens(P) for P,_ in PL_.values()]+[circ(PR),dens(terP),dens(trP),dens(S2P),dens(PH)]
 _in=[(.5,6.75),(5.03,6.75),(5.03,HY1),(PW-.03,HY1),(PW-.03,OY0),(8.44,OY0),(8.44,23.62),(.5,23.62)]
 region('Ondergrond ontwerp',[dens(_in,.3),circ(PR-.02)],lambda x,y:pip(_in,x,y)&~(np.hypot(x-PC[0],y-PC[1])<PR-.02),'Aarde',lambda x,y:verh(x,y)-.07,.3)
 _uit=[(-.02,6.75),(.49,6.75),(.49,23.63),(8.44,23.63),(8.44,OY0),(-.02,OY0)];region('Haagstrook',[dens(_uit,.3)],lambda x,y:pip(_uit,x,y),'Aarde',lambda x,y:-.01,.25)
@@ -152,13 +150,8 @@ def pebble(i,mt='Kiezel'):
 scatter(grind,'Kiezels',src('Kiezels',[pebble(i) for i in range(6)]),2300,.6,1.45,31,vis=.03,tilt=1.)
 scatter(gazon,'Gazon gras',src('Gazonpollen',[tuft(f'gazon{i}',44,.055,900+i,'Gazon',.045,.0016) for i in range(5)]),1500,.7,1.15,32,vis=.05)
 scatter(split,'Split beige',src('Splitstenen',[pebble(i,'Kiezel beige') for i in range(6)]),3000,.5,1.05,34,vis=.03,tilt=1.);scatter(hoog,'Gazon gras hoog',src('Gazonpollen hoog',[tuft(f'gazonh{i}',44,.055,900+i,'Gazon',.045,.0016) for i in range(5)]),1500,.7,1.15,35,vis=.05)
-mb=MB()
-for P,h in [(q,.045) for q in STAP]+[(OP,.145)]:          # stapstenen en opstap
-    P=dens(P,.08);c=Vector((sum(p[0] for p in P)/len(P),sum(p[1] for p in P)/len(P)));T1=[(*p,G0+h-.008) for p in P];T2=[(*(c+(Vector(p)-c)*.965),G0+h) for p in P];mb.poly(T2,'Flagstone')
-    for k in range(len(P)):l=(k+1)%len(P);mb.poly([T1[k],T1[l],T2[l],T2[k]],'Flagstone');mb.poly([(*P[k],G0-.08),(*P[l],G0-.08),T1[l],T1[k]],'Flagstone')
-mb.obj('Stapstenen',OT)
 # ---------- terras: loungeset
-mb=MB();R=Matrix.Translation((10.13,14.50,TZ-.02))
+mb=MB();R=Matrix.Translation((10.13,14.46,TZ-.02))
 mb.box((-.46,-1.32,.03),(.46,1.32,.36),'Loungeset',rot=R);mb.box((.28,-1.32,.36),(.46,1.14,.70),'Loungeset',rot=R);mb.box((-.46,1.14,.36),(.46,1.32,.70),'Loungeset',rot=R);mb.obj('Loungebank',OT,bevel=.012)
 mb=MB();R=Matrix.Translation((8.95,14.75,TZ-.02));mb.box((-.40,-.65,.03),(.40,.65,.30),'Loungeset',rot=R);mb.box((-.39,-.64,.30),(.39,.64,.306),'Tafelblad',rot=R);mb.obj('Loungetafel',OT,bevel=.006)
 def wuv(k,P):
@@ -234,7 +227,7 @@ for (x0_,y0_),(x1_,y1_) in zip(PAAL,PAAL[1:]):
         p=q[k];SNOER.append(p);mb.cyl(p,p-Vector((0,0,.05)),.012,'Staal zwart',10);bol(f'Lampje {len(SNOER)}',tuple(p-Vector((0,0,.078))),.030,'Lampglas',1.2)
 mb.obj('Lichtsnoer',OT)
 # paddenstoellampen bij de laatste stapsteen, en een zwerfkei
-VL=[(3.52,19.62),(4.62,20.55)];mb=MB()
+VL=[(2.62,19.66),(4.24,20.70)];mb=MB()
 for x,y in VL:mb.cyl((x,y,G0-.05),(x,y,G0+.40),.018,'Staal zwart',12);mb.cyl((x,y,G0+.40),(x,y,G0+.47),.036,'LED',16);mb.cyl((x,y,G0+.47),(x,y,G0+.53),.085,'Staal zwart',24,.015)
 mb.obj('Lampen vuurplek',OT)
 bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=4,radius=1)
@@ -295,7 +288,7 @@ sd=region('Groendak',[rnd_,hole],lambda x,y:pip(rnd_,x,y)&~pip(hole,x,y),'Aarde'
 scatter(sd,'Sedum',src('Sedumpollen',[tuft(f'sedum{i}',40,.06,700+i,'Sedum',.05,.004) for i in range(4)]),420,.6,1.4,33)
 # --- lounge: houten bank tegen de gevel, poefs, tafel, kleed
 mb=MB();mb.box((2.85,10.35,FL),(4.72,12.62,FL+.012),'Kleed');mb.obj('Buitenkleed',OT,bevel=.004)
-mb=MB();a1,a0,b0,b1=x1-.08,x1-.90,10.15,12.30
+mb=MB();a1,a0,b0,b1=x1-.08,x1-.90,10.15,12.65
 for px_ in (a0,a1-.06):
     for y in (b0,b1-.06):wb(mb,(px_,y,FL),(px_+.06,y+.06,FL+.62),'Teak')
 wb(mb,(a0,b0,FL+.20),(a1,b1,FL+.27),'Teak');wb(mb,(a0,b0,FL+.60),(a1,b0+.07,FL+.64),'Teak');wb(mb,(a0,b1-.07,FL+.60),(a1,b1,FL+.64),'Teak');wb(mb,(a1-.05,b0,FL+.60),(a1,b1,FL+.66),'Teak')
@@ -328,7 +321,7 @@ mb.box((3.58,hy0,H2+.0),(3.62,hy1,H2+.04),'Staal zwart')
 for i,(x,y,z,q) in enumerate(PEN):bol(f'Hanglamp {i+1}',(x,y,z),q,'Lampglas');mb.cyl((x,y,z+q*.95),(3.6,y,H2+.02),.004,'Staal zwart',6);mb.cyl((x,y,z+q*.9),(x,y,z+q+.05),.03,'Staal zwart',12)
 mb.obj('Lampsnoeren',OT)
 # ronde eettafel 1.30 m met 6 stoelen: past bij de ronde voorrand
-ex,ey,z0=6.70,14.60,TZ;mb=MB();n_=9
+ex,ey,z0=6.98,14.69,TZ;mb=MB();n_=9
 for i in range(n_):
     a,b=-.65+1.3*i/n_+.0015,-.65+1.3*(i+1)/n_-.0015;c=R_.choice((0,1,2,3,4,6,7));o_=R_.random();ys=[a+(b-a)*k/6 for k in range(7)];w=[math.sqrt(max(0,.65**2-q*q)) for q in ys];U=lambda k,x:((c+.05+.9*k/6)/8,x/1.9+o_)
     for zz,sg in ((.75,1),(.722,-1)):
@@ -343,7 +336,7 @@ def eetstoel(x,y,rot,nm):
     wb(mb,(-.22,-.22,.44),(.22,.20,.465),'Teak',R)
     for z in (.58,.70):wb(mb,(-.21,.165,z),(.21,.182,z+.08),'Teak',R)
     mb.obj(nm,OT,bevel=.004)
-for i in range(6):a=math.radians(20+60*i);eetstoel(ex+.80*math.cos(a),ey+.80*math.sin(a),a-math.pi/2,f'Eetstoel {i+1}')
+for i in range(6):a=math.radians(47+60*i);eetstoel(ex+.80*math.cos(a),ey+.80*math.sin(a),a-math.pi/2,f'Eetstoel {i+1}')
 # ---------- poort (spijlen, zwart) op de lijn uit de tekening
 mb=MB();yg=6.80;gx=(.28,.86,1.96,2.25)
 for x in gx:mb.box((x-.03,yg-.03,-.1),(x+.03,yg+.03,1.82),'Staal zwart')
