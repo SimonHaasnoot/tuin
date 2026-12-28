@@ -10,7 +10,7 @@ from campar import CAM, proj, unproj      # camera opgelost uit de foto
 rng=np.random.default_rng(7); random.seed(7)
 
 # ---------------- maten uit de plattegrond (m)
-ONTW=bool(os.environ.get('ONTWERP'));V3=os.environ.get('ONTWERP')=='3';V2=V3 or os.environ.get('ONTWERP')=='2'
+ONTW=bool(os.environ.get('ONTWERP'));V4=os.environ.get('ONTWERP')=='4';V3=V4 or os.environ.get('ONTWERP')=='3';POORT=V4 or not ONTW;V2=V3 or os.environ.get('ONTWERP')=='2'
 if ONTW:os.environ['TERRAS']='1'
 PW,PL=10.85,27.30
 HX0,HX1=5.03,10.85           # hoofdhuis breedte
@@ -451,7 +451,7 @@ plank(mb,(FX-.032,23.16,.24),(FX-.014,23.26,FH-.045));mp.box((FX-.025,23.12,-.1)
 mb.obj('Schuttingplanken',S,bevel=.004);mp.obj('Betonpalen',S,bevel=.008)
 
 # ================= GAASHEK + HAAG
-G='Gaashek en haag';GX=.25;gp=[10.27,13.32,16.37,19.42,21.60,23.80];GH=1.78;HY=23.80;ox=[.25,2.95,5.65,8.36]
+G='Gaashek en haag';GX=.25;gp=[10.27,13.32,16.37,19.42,21.60,23.80];GH=1.78;HY=23.80;ox=[.25,2.60,4.95,7.30] if POORT else [.25,2.95,5.65,8.36]
 def hek(name,pts,ax):
     # ax='y': langs Y op X=GX;  ax='x': langs X op Y=HY
     P=lambda a,z,d=0:(GX+d,a,z) if ax=='y' else (a,HY+d,z)
@@ -467,6 +467,24 @@ def hek(name,pts,ax):
         sp.points.foreach_set('co',np.array([(*P(pts[0]+i*p+(p*1.04 if (k+i)%2 else -.04*p),.03+k*p,.030+(.003 if k%2 else -.003)),1) for k in range(nz+1)],'f').ravel())
     cu.materials.append(M['Staal zwart']);coll(G).objects.link(bpy.data.objects.new(name+' gaas',cu))
 hek('Hek straatzijde',gp,'y');hek('Hek oprit-tuin',ox,'x')
+if V4:hek('Hek straatzijde overkapping',[6.80,8.55,10.20],'y')
+def poort(name,x0,x1,y,c,h=1.80,slot=1):
+    # enkele spijlenpoort tussen twee palen, slot aan de x1-kant (slot=1) of x0-kant
+    mb=MB();S='Staal zwart'
+    for x in (x0,x1):mb.box((x-.035,y-.035,-.1),(x+.035,y+.035,h+.06),S)
+    a,b=x0+.05,x1-.05
+    for q in ((a,a+.04),(b-.04,b)):mb.box((q[0],y-.02,.06),(q[1],y+.02,h),S)
+    for z in (.06,.95,h-.04):mb.box((a+.04,y-.018,z),(b-.04,y+.018,z+.04),S)
+    k=round((b-a-.08)/.105)
+    for i in range(1,k):x=a+.04+(b-a-.08)*i/k;mb.cyl((x,y,.08),(x,y,h-.02),.007,S,8)
+    sx=b-.05 if slot>0 else a+.05
+    mb.box((sx-.035,y-.032,.98),(sx+.035,y+.032,1.18),S)
+    for d in (-1,1):mb.cyl((sx,y+d*.03,1.10),(sx,y+d*.075,1.10),.009,'Zink',10);mb.cyl((sx,y+d*.07,1.10),(sx-.11*slot,y+d*.07,1.10),.009,'Zink',10)
+    for z in (.35,1.45):mb.box(((a-.02) if slot>0 else (b-.01),y-.026,z),((a+.01) if slot>0 else (b+.02),y+.026,z+.10),'Zink')
+    return mb.obj(name,c,bevel=.002)
+if POORT:
+    poort('Poort oprit',7.33,8.44,HY,G)
+    mb=MB();mb.box((7.30,23.46,-.10),(8.47,23.94,.016),'Beton');mb.obj('Drempel oprit',G,bevel=.004)
 # klimop: panelen van 0,9 m breed met gelobd blad en ranken door het gaas
 def ivy(name,W_,H_,n,seed,thin):
     r=random.Random(seed);v=[];f=[];ti=[];mi=[]
@@ -500,8 +518,9 @@ def ivyrow(ms,a0,a1,ax,name):
         if ax=='x':o.location=(a,HY,0)
         else:o.location=(GX,a,0);o.rotation_euler=(0,0,math.pi/2)
         a+=.9;i+=1
-ivyrow(dicht,.25,8.45,'x','Klimop oprit');ivyrow(dicht if V2 else dun,10.3,23.8,'y','Klimop straat')
-if V2:ivyrow(dicht[2:]+dicht[:2],10.75,23.75,'y','Klimop straat extra');ivyrow(dicht[3:]+dicht[:3],.7,8.4,'x','Klimop oprit extra')
+XE=7.28 if POORT else 8.45;ivyrow(dicht,.25,XE,'x','Klimop oprit');ivyrow(dicht if V2 else dun,10.3,23.8,'y','Klimop straat')
+if V2:ivyrow(dicht[2:]+dicht[:2],10.75,23.75,'y','Klimop straat extra');ivyrow(dicht[3:]+dicht[:3],.7,min(XE,8.4),'x','Klimop oprit extra')
+if V4:ivyrow(dicht[1:]+dicht[:1],6.9,10.25,'y','Klimop straat voor');ivyrow(dicht[4:]+dicht[:4],7.35,10.2,'y','Klimop straat voor extra')
 # haagplantjes: eigen takken met blad, transparant/sparrig zoals in november
 def leafmesh(verts,faces,tint,c,dirn,up,L,t):
     d=dirn.normalized();s=d.cross(up);s=s.normalized() if s.length>1e-4 else d.orthogonal().normalized();n=s.cross(d)
@@ -550,6 +569,7 @@ def zt(x,y):
 # ================= TERRAS (TERRAS=1): huisbreed, 3,0 m diep aan de zijkanten, 3,5 m in het midden, ronde treden
 TERRAS=bool(os.environ.get('TERRAS'));TX0,TX1=HX0,10.70;TD0,TD1=(3.6,4.1) if V2 else (3.0,3.5);TZ=.012;RIS,TREAD,NST=.08,.38,2;SXA,SXB=5.13,8.25
 TM=(TX0+TX1)/2;_c=(TX1-TX0)/2;_s=TD1-TD0;TR=(_c*_c+_s*_s)/(2*_s);TCY=HY1+TD1-TR   # cirkelboog van de voorrand
+if V4:TM,TR,TX0=8.6,5.0,3.84;TCY=HY1+3.5-TR;SXA,SXB=5.90,8.10   # een doorlopende bocht: van de schutting langs smallere treden terug naar de zijgevel
 def tfront(x,off=0):return TCY+math.sqrt((TR+off)**2-(x-TM)**2)
 def interras(x,y,e=0):return TERRAS and TX0-e<x<TX1+e and HY1-.05<y<tfront(min(max(x,TX0),TX1))+e
 def intrede(x,y,e=0):return TERRAS and SXA-e<x<SXB+e and HY1<y<tfront(min(max(x,TX0),TX1),NST*TREAD)+e
@@ -578,7 +598,9 @@ if TERRAS:
     if not ONTW:grid('Grond onder terrasrand',TX0-.3,TX1+.03,HY1,HY1+4.6,.1,'Bodem',lambda x,y:zt(x,y)-.004,hole=lambda x,y:not(interras(x,y,.3) or intrede(x,y,.3)) or interras(x,y,-.3))
     def plaat(name,x0,x1,off,z,dik,achter,voor=.02,led=True):
         # plaat met gebogen voorkant; achter(x) = y van de achterrand
-        mb=MB();n=48;X=[x0+(x1-x0)*i/n for i in range(n+1)];F=[(x,tfront(x,off)) for x in X];Q=[(x,achter(x)) for x in X];th=.04
+        mb=MB();n=48;X=[x0+(x1-x0)*i/n for i in range(n+1)]
+        if V4:n=110;q0,q1=(math.acos((q-TM)/(TR+off)) for q in (x0,x1));X=[TM+(TR+off)*math.cos(q0+(q1-q0)*i/n) for i in range(n+1)]   # gelijke stappen langs de boog
+        F=[(x,tfront(x,off)) for x in X];Q=[(x,achter(x)) for x in X];th=.04
         # voorrand loopt loodrecht op de boog: neus steekt voor 2 cm uit
         for i in range(n):
             a,b=i,i+1;P=[Q[a],Q[b],F[b],F[a]]
@@ -592,7 +614,7 @@ if TERRAS:
         for i,s_ in ((0,1),(n,-1)):
             q=[(*Q[i],z),(*Q[i],z-dik),(*F[i],z-dik),(*F[i],z)];mb.poly(q if s_>0 else q[::-1],'Terrastegel',[(p[1]-HY1,p[2]+.45) for p in (q if s_>0 else q[::-1])])
         return mb.obj(name,'Terras')
-    plaat('Terras',TX0,TX1,0,TZ,.34,lambda x:HY1+.001)
+    plaat('Terras',TX0,TX1,0,TZ,.34,lambda x:HY1+.001 if not V4 or x>HX0 else HY1-.058)
     for k in range(1,NST+1):plaat(f'Trede {k}',SXA,SXB,k*TREAD,TZ-k*RIS,.34-k*RIS+.02,lambda x,k=k:tfront(x,(k-1)*TREAD-.031))
     print('TERRAS breed',round(TX1-TX0,2),'diep',round(tfront(TX0)-HY1,2),round(tfront(TM)-HY1,2),round(tfront(TX1)-HY1,2),'m2',round(sum((tfront(TX0+(i+.5)*(TX1-TX0)/500)-HY1)*(TX1-TX0)/500 for i in range(500)),1))
 buurt=grid('Tuin buren gras',PW,NX1,HY1-.05,PL,.4,'Bodem',zt,hole=lambda x,y:False)
@@ -754,7 +776,7 @@ DENS=float(os.environ.get('GRAS','420'))
 scatter(tuin,'Gras',CG,DENS,.6,1.15,1,(1.6,.3,.62,.35));scatter(tuin,'Gras pollen hoog',CH,55,.5,1.2,2,(2.0,.46,.60,0.04));scatter(tuin,'Onkruid',CW,5.0,1.1,2.2,3,(.9,.45,.62,0.05));scatter(tuin,'Paardenbloemen',CD,1.3,.8,1.2,4,(.7,.42,.6,0.1))
 scatter(buurt,'Gras buren',CG,70,1,1.6,1)
 
-if ONTW:exec(compile(open(os.path.join(HERE,'ontwerp2.py' if V3 else 'ontwerp1.py')).read(),'ontwerp','exec'))
+if ONTW:exec(compile(open(os.path.join(HERE,'ontwerp3.py' if V4 else 'ontwerp2.py' if V3 else 'ontwerp1.py')).read(),'ontwerp','exec'))
 # ================= OMGEVING (sfeer, geen exacte maten)
 O='Omgeving'
 grid('Berm',-1.6,0,-12.15,39.85,.4,'Bodem',lambda x,y:-.02+zt(x,y),hole=lambda x,y:23.85<y<30.4);grid('Ondergrond',-1.6,0,23,31,.4,'Bodem',lambda x,y:-.12,O);grid('Inrit',-2.6,-1.45,23.2,31,.5,'Klinkers oprit',lambda x,y:.005);bm_=bpy.data.objects['Berm'];scatter(bm_,'Gras berm',CG,120,.5,1.,8)
@@ -848,7 +870,8 @@ cam('Camera 3 - vanuit de pui',(8.0,13.4,1.7),(5.2,24.5,.9),20)
 cam('Camera 8 - terras zoals schets',(6.7,22.6,4.4),(7.3,14.6,.1),28)
 cam('Camera 9 - terras ooghoogte',(3.3,20.2,1.65),(7.4,14.7,.35),24)
 if ONTW:
-    cam('Camera 10 - overzicht zoals ontwerpbeeld',(5.0,25.3,5.1),(5.45,16.4,.1),17);cam('Camera 11 - vanaf het terras',(8.2,13.5,1.7),(4.3,20.5,.1),20);cam('Camera 12 - bij het vuur',(4.6,23.0,1.55),(6.0,15.0,.5),20);cam('Camera 13 - pad langs het huis',*(((3.95,17.4,1.65),(3.45,11.0,1.1),22) if V3 else ((4.15,17.6,1.65),(2.75,10.5,.85),22) if V2 else ((4.35,17.0,1.6),(2.9,9.5,.7),22)))
+    cam('Camera 10 - overzicht zoals ontwerpbeeld',(5.0,25.3,5.1),(5.45,16.4,.1),17);cam('Camera 11 - vanaf het terras',(8.2,13.5,1.7),(4.3,20.5,.1),20);cam('Camera 12 - bij het vuur',*(((4.95,18.95,1.62),(2.15,22.1,.55),21) if V4 else ((4.6,23.0,1.55),(6.0,15.0,.5),20)));cam('Camera 13 - pad langs het huis',*(((3.95,17.4,1.65),(3.45,11.0,1.1),22) if V3 else ((4.15,17.6,1.65),(2.75,10.5,.85),22) if V2 else ((4.35,17.0,1.6),(2.9,9.5,.7),22)))
+if V4:cam('Camera 16 - hangmat',(5.1,18.9,1.6),(1.3,17.9,.25),21);cam('Camera 17 - poort naar de oprit',(6.9,19.6,1.65),(8.0,23.8,.85),22)
 if V3:cam('Camera 14 - onder de overkapping',(3.15,14.15,1.55),(3.75,9.6,1.12),18);cam('Camera 15 - doorgang naar de voorkant',(1.62,14.1,1.65),(1.62,8.0,1.05),20)
 cam('Camera 7 - schuur',(6.6,18.2,1.65),(9.0,23.3,1.25),28)
 cam('Camera 4 - langs het huis',(1.7,3.4,1.7),(5.4,20,1.0),20)

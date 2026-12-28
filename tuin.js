@@ -82,7 +82,7 @@ const mats={},gloei=[],BLAD={Klimop:'klimopblad',Boomblad:'blad',Struik:'blad',H
 function materiaal(n,d={}){
   if(mats[n])return mats[n];
   const S=o=>new THREE.MeshStandardMaterial({side:THREE.DoubleSide,...o});let m;
-  if(n.startsWith('W ')&&n!=='W gaas'){const k=n.slice(2);m=verrijk(S({map:T(k+'_c'),normalMap:T(k+'_n',false),roughness:.95,color:kleur([1,1,1],k==='grind'?1.1:1)}),{dof:1,ruis:k==='grind'?[.9,.86,1.1]:[.45,.72,1.3]});m.normalScale.setScalar(k==='grind'?.9:.55)}
+  if(n.startsWith('W ')&&n!=='W gaas'){const k=n==='W split'?'grind':n.slice(2);m=verrijk(S({map:T(k+'_c'),normalMap:T(k+'_n',false),roughness:.95,color:n==='W split'?kleur([2.05,1.68,1.2]):kleur([1,1,1],k==='grind'?1.1:1)}),{dof:1,ruis:k==='grind'?[.9,.86,1.1]:[.45,.72,1.3]});m.normalScale.setScalar(k==='grind'?.9:.55)}
   else if(n==='W gaas')m=S({map:T('gaas'),transparent:true,depthWrite:false,roughness:.5});
   else if(n==='Glas'||n==='Lichtstraatglas')m=S({color:0x10181a,transparent:true,opacity:.12,roughness:.02,metalness:0,envMapIntensity:1.3,depthWrite:false});
   else if(n==='Glas boven')m=S({color:0x141c22,transparent:true,opacity:.6,roughness:.02,envMapIntensity:1.4,depthWrite:false});
@@ -184,14 +184,14 @@ async function kies(id,start){
   nu=v;scene.add(v.g);
   const i=versies.find(x=>x.id===id);$('#naam').textContent='Maten en beelden';$('#tekst').textContent=i.tekst;
   $('#maten').replaceChildren(...i.maten.map(([a,b])=>{const d=document.createElement('div'),t=document.createElement('dt'),e=document.createElement('dd');t.textContent=a;e.textContent=b;d.append(t,e);return d}));
-  for(const b of $('#versies').children)b.setAttribute('aria-pressed',b.dataset.id===id);
+  for(const b of $('#versies').children){b.setAttribute('aria-pressed',b.dataset.id===id);if(b.dataset.id===id)b.parentNode.scrollLeft=b.offsetLeft+b.offsetWidth/2-b.parentNode.clientWidth/2}
   maakPlekken();await zetLicht();if(start)naarPlek(plekken()[0],true);else if(lopen)opDeGrond();
   $('#laden').classList.add('weg');setTimeout(()=>$('#laden').classList.add('stil'),500);bewaar();vies();
 }
 const bewaar=()=>history.replaceState(null,'','#'+nu.id+(avond?'-avond':''));
 
 // ---------------------------------------------------------------- standpunten
-const PLEK=[['10','Overzicht'],['2','Vogelvlucht'],['3','Vanuit de pui'],['9','Terras'],['14','Overkapping'],['15','Doorgang'],['12','Vuurplek'],['13','Zijkant'],['7','Schuur'],['1','Achterin'],['6','Oprit'],['5','Bovenaf']];
+const PLEK=[['10','Overzicht'],['2','Vogelvlucht'],['3','Vanuit de pui'],['9','Terras'],['14','Overkapping'],['15','Doorgang'],['12','Vuurplek'],['16','Hangmat'],['13','Zijkant'],['7','Schuur'],['17','Poort'],['1','Achterin'],['6','Oprit'],['5','Bovenaf']];
 const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id))return[];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
 function maakPlekken(){$('#plekken').replaceChildren(...plekken().map(p=>{const b=document.createElement('button');b.textContent=p.t;b.onclick=()=>naarPlek(p);return b}))}
 let vlucht=null;

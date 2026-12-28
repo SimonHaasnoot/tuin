@@ -9,8 +9,8 @@ SRC,OUT,META=sys.argv[1:4]
 bpy.ops.wm.open_mainfile(filepath=SRC)
 sc=bpy.data.scenes.get('Dag') or bpy.context.scene
 bpy.context.window.scene=sc;bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get()
-GROUND={'Tuin gras':'W gras','Gazon':'W gazon','Grind':'W grind','Groendak':'W sedum','Tuin buren gras':'W veld','Voortuinen buren':'W veld','Berm':'W veld','Grasveld':'W veld','Grasstrook weg':'W veld'}
-GS={'W gras':2.0,'W gazon':1.6,'W grind':1.0,'W sedum':1.2,'W veld':2.4}
+GROUND={'Tuin gras':'W gras','Gazon':'W gazon','Gazon hoog':'W gazon','Split vuurplek':'W split','Grind':'W grind','Groendak':'W sedum','Tuin buren gras':'W veld','Voortuinen buren':'W veld','Berm':'W veld','Grasveld':'W veld','Grasstrook weg':'W veld'}
+GS={'W gras':2.0,'W gazon':1.6,'W grind':1.0,'W split':1.0,'W sedum':1.2,'W veld':2.4}
 LEAF={}      # materiaal -> (c1,c2)
 UVX={}       # materiaal -> 2x2 uv-matrix
 MATS={}
@@ -193,7 +193,7 @@ def weld(m,p,n,uv,c):
     k=np.ascontiguousarray(np.concatenate(cols,1));_,fi,inv=np.unique(k.view([('',k.dtype)]*k.shape[1]).ravel(),return_index=True,return_inverse=True);inv=inv.ravel().reshape(-1,3)
     inv=inv[(inv[:,0]!=inv[:,1])&(inv[:,1]!=inv[:,2])&(inv[:,0]!=inv[:,2])]
     return p[fi],n[fi],uv[fi],c[fi],inv
-FIJN={'Terrastegel beige 80x80':.17,'Flagstone':.3,'W gazon':.2,'W gras':.28,'W grind':.2,'Baksteen':.33,'Klinkers waalformaat':.5}
+FIJN={'Terrastegel beige 80x80':.17,'Flagstone':.3,'W gazon':.2,'W gras':.28,'W grind':.2,'W split':.2,'Baksteen':.33,'Klinkers waalformaat':.5}
 def grens(q,f=.7):
     """gewenste lengte van een rand, afhankelijk van de plek"""
     x,y,z=q.T;dx=np.maximum(np.maximum(-.6-x,x-10.95),0);dy=np.maximum(np.maximum(5.5-y,y-24.2),0);d=np.hypot(dx,dy)+np.maximum(z-3.2,0)*.6
@@ -250,7 +250,7 @@ def bak():
     for m,(p,n,uv,c,inv) in S:
         if m in NOBAK:continue
         q=bpy.data.materials.get(m)
-        if m.startswith('W ') or q is None:q=mt_('bak '+m,dict(grind=(.2,.2,.21,1),sedum=(.12,.13,.04,1)).get(m[2:],(.075,.14,.025,1)))
+        if m.startswith('W ') or q is None:q=mt_('bak '+m,dict(grind=(.2,.2,.21,1),split=(.44,.36,.26,1),sedum=(.12,.13,.04,1)).get(m[2:],(.075,.14,.025,1)))
         ms.append(q);vs.append(p);fs.append(inv+off);ns.append(n);mi.append(np.full(len(inv),len(ms)-1));stuk.append((m,off,len(p)));off+=len(p)
     V=np.concatenate(vs);F=np.concatenate(fs);N_=np.concatenate(ns);me=bpy.data.meshes.new('bak');me.from_pydata(V.tolist(),[],F.tolist())
     for q in ms:me.materials.append(q)

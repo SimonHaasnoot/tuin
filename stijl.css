@@ -43,7 +43,7 @@ dialog img{display:block;width:100%;max-height:calc(96vh - 60px);object-fit:cont
 .onder button:hover{background:#ffffff24}
 @media(max-width:860px){
  header{flex-wrap:wrap}
- #versies{width:100%;overflow-x:auto;scrollbar-width:none}#versies button{flex:1 0 auto;padding:0 10px}
+ #versies{position:relative;width:100%;overflow-x:auto;scrollbar-width:none}#versies button{flex:1 0 auto;padding:0 10px}
  .rechts{width:100%;justify-content:space-between}
  #info{top:calc(max(var(--rand),env(safe-area-inset-top)) + 116px);width:auto;max-width:290px}
 }
