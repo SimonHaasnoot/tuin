@@ -444,9 +444,11 @@ def pl(kind,x,y,z,s=1.):
     o=put(R_.choice(PM[kind]),PLC,x,y,s*R_.uniform(.88,1.12),z,.05);tel[kind]=tel.get(kind,0)+1;PTS.append((x,y));return o
 def free(x,y,d):return all((x-a)**2+(y-b)**2>d*d for a,b in PTS)
 def edge(P,x,y):return min(math.hypot(x-a,y-b) for a,b in P)
+import zlib
+def _zaai(*a):R_.seed(zlib.crc32(repr([round(float(x),2) for q in a for x in np.ravel(q)]).encode()))
 def fill(P,z,mix,n=600,m=.10,cond=lambda x,y:True):
     xs=[p[0] for p in P];ys=[p[1] for p in P];sp=dict(lav=.34,roze=.29,gras=.46,pluim=.48,fest=.22,hosta=.40,struik=.40,wit=.38,laag=.21);n*=4
-    kinds=[k for k,w in mix.items() for _ in range(w)]
+    kinds=[k for k,w in mix.items() for _ in range(w)];_zaai(P,[z,len(kinds),n])
     for _ in range(n):
         x,y=R_.uniform(min(xs),max(xs)),R_.uniform(min(ys),max(ys))
         if not pip(P,[x],[y])[0] or not cond(x,y):continue
@@ -454,6 +456,7 @@ def fill(P,z,mix,n=600,m=.10,cond=lambda x,y:True):
         if edge(P,x,y)<(m if k in('laag','fest') else m+.06) or not free(x,y,sp[k]*.92):continue
         pl(k,x,y,z)
 def opvul(P,z,k='laag',n=900):
+    _zaai(P,[z,7])
     xs=[p[0] for p in P];ys=[p[1] for p in P]
     for _ in range(n):
         x,y=R_.uniform(min(xs),max(xs)),R_.uniform(min(ys),max(ys))
@@ -470,8 +473,10 @@ fill(P4,zt_('Bak 4 terrashoek'),dict(lav=5,wit=1,gras=1,laag=1),700);fill(P5,zt_
 fill(P7,zt_('Bak 7 lavendel'),dict(lav=3,wit=2),500);fill(P8,zt_('Bak 8 siergrassen'),dict(gras=6),700,cond=lambda x,y:y<22.3);fill(P8,zt_('Bak 8 siergrassen'),dict(lav=3,gras=1,struik=1),700,cond=lambda x,y:y>=22.2)
 for n_ in PL_:opvul(PL_[n_][0],zt_(n_))
 HK=[(.55,22.0),(1.2,23.1),(2.4,23.58),(.55,23.58)];fill(HK,G0,dict(pluim=2,gras=2),400,.05,lambda x,y:math.hypot(x-PC[0],y-PC[1])>RB+.18)
+_zaai([3])
 for y in np.arange(16.75,19.9,.40):pl(R_.choice(['pluim','gras','struik']),.68+R_.gauss(0,.03),float(y),HZ)
 for x,y in ((.75,20.35),(.72,20.95),(.70,21.5),(1.2,20.0+.02)):pl('gras' if x<1 else 'fest',x,y,G0)
+_zaai([4])
 for i,(x,y) in enumerate(BEDS):
     top=verh(x,y+.6)+.37;
     for a in range(3):
@@ -506,4 +511,5 @@ rc=lambda a,b,c,d:[(a,b),(c,b),(c,d),(a,d)]
 _bed=lambda i:rc(BEDS[i][0],BEDS[i][1],BEDS[i][0]+.9,BEDS[i][1]+BL)
 print('MAAT pad langs terrasbak-moestuin',_md(P4,_bed(1)),'| doorgang haag-overkapping',_md(P5,rc(*S2)),'| tafel-treden',round(tfront(ex)-ey-1.02,2),'| voor schuurdeur',_md(P3,[(9.2,23.2),(10.2,23.2)]),'| pad bak3-siergras',_md(P3,P8),'| tussen moestuinbakken',_md(_bed(0),_bed(1)),'| vuur-klimop',round(PC[0]-.4,2),'| hoogteverschil hangmat',round(HZ-G0,2),'| zitrand-vuurschaal',round(1.225-.42,2),'| rand-tafelstoel',round(min(math.dist((ex+1.02*math.cos(a),ey+1.02*math.sin(a)),(x_,tfront(x_))) for a in np.linspace(0,6.28,90) for x_ in np.linspace(TX0,TX1,120)),2),'| vuur-hangmat',round(math.dist(PC,(1.22,19.62)),2),'| hangmat',round(ax.dot(B2-A_),2))
 
+_zaai([5])
 for p in pp:put(R_.choice(PM['loof']+PM['laag']),PLC,p[0],p[1],R_.uniform(.35,.5),p[2],.05)

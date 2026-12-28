@@ -1,4 +1,5 @@
 """Blender -> compacte GLB voor three.js.  gebruik: web_export.py in.blend uit.glb meta.json"""
+import time;T00=time.time()
 import os,time,bpy,sys,json,struct,base64,math,numpy as np
 from collections import defaultdict,deque
 from mathutils import Vector
@@ -245,62 +246,91 @@ def mt_(n,col=(.8,.8,.8,1)):
     q=bpy.data.materials.new(n)
     if q.node_tree is None:q.use_nodes=True
     next(x for x in q.node_tree.nodes if x.type=='BSDF_PRINCIPLED').inputs['Base Color'].default_value=col;return q
+import zlib
+CACHE=os.environ.get('CACHE') or '/tmp/claude-0/s/991619665882/scratchpad/exp/cache_'+os.path.basename(META)[:-5]+'.npz'
+def hsh(K):   # 64-bits sleutel per rij
+    r=np.random.default_rng(5).integers(1,2**63-1,K.shape[1],dtype=np.uint64)|np.uint64(1)
+    with np.errstate(over='ignore'):h=(K.astype(np.int64).astype(np.uint64)*r).sum(1);h^=h>>np.uint64(29);return h*np.uint64(0x9E3779B97F4A7C15)
 def bak():
-    vs=[];fs=[];mi=[];ns=[];ms=[];off=0;stuk=[]
+    """licht per punt; alleen punten in de buurt van een wijziging worden opnieuw berekend, de rest komt uit de vorige keer"""
+    from scipy.spatial import cKDTree
+    tt=time.time();SPP=int(os.environ.get('SPP','16'));vs=[];fs=[];mi=[];ns=[];ms=[];mv=[];off=0;stuk=[]
     for m,(p,n,uv,c,inv) in S:
         if m in NOBAK:continue
         q=bpy.data.materials.get(m)
         if m.startswith('W ') or q is None:q=mt_('bak '+m,dict(grind=(.2,.2,.21,1),split=(.44,.36,.26,1),sedum=(.12,.13,.04,1)).get(m[2:],(.075,.14,.025,1)))
-        ms.append(q);vs.append(p);fs.append(inv+off);ns.append(n);mi.append(np.full(len(inv),len(ms)-1));stuk.append((m,off,len(p)));off+=len(p)
-    V=np.concatenate(vs);F=np.concatenate(fs);N_=np.concatenate(ns);me=bpy.data.meshes.new('bak');me.from_pydata(V.tolist(),[],F.tolist())
-    for q in ms:me.materials.append(q)
-    me.polygons.foreach_set('material_index',np.concatenate(mi).astype('i4'));me.polygons.foreach_set('use_smooth',np.ones(len(F),bool));me.normals_split_custom_set(N_[F.ravel()].tolist())
-    me.uv_layers.new(name='UVMap');me.color_attributes.new('B','FLOAT_COLOR','CORNER');o=bpy.data.objects.new('bak',me)
-    pm=bpy.data.meshes.new('meet')
-    if pf:pm.from_pydata([tuple(x) for x in pv],[],pf)
-    else:pm.from_pydata([(0,0,-50),(1,0,-50),(0,1,-50)],[],[(0,1,2)])
-    pm.color_attributes.new('B','FLOAT_COLOR','CORNER');pm.materials.append(mt_('meet'));po=bpy.data.objects.new('meet',pm)
-    namen={n for n,_,_ in inst}          # originelen die in het vaste deel zitten verbergen
-    for x in bpy.data.objects:
-        if x.type in('MESH','CURVE') and x.data and x.data.name not in namen:x.hide_render=True
-    o.hide_render=po.hide_render=False
-    def lees(ob):
-        a=ob.data.color_attributes['B'];b=np.empty(len(a.data)*4,'f');a.data.foreach_get('color',b);return b.reshape(-1,4)[:,:3].astype('f8')
-    def doe(sn,passes,spp):
-        c=sn.cycles;c.samples=spp;c.use_adaptive_sampling=False;c.max_bounces=4;c.diffuse_bounces=4;uit=[]
-        for ob in(o,po):
+        ms.append(q);vs.append(p);fs.append(inv+off);ns.append(n);mi.append(np.full(len(inv),len(ms)-1));mv.append(np.full(len(p),zlib.crc32(m.encode())));stuk.append((m,off,len(p)));off+=len(p)
+    V=np.concatenate(vs);F=np.concatenate(fs);N_=np.concatenate(ns);MI=np.concatenate(mi);n0=len(V)
+    H=hsh(np.concatenate([np.round(V*500),np.round(N_*20),np.concatenate(mv)[:,None]],1))
+    SC=np.array([M_[:3,3]+M_[:3,2]*.2 for _,_,Ms in inst for M_ in Ms]).reshape(-1,3);SH=hsh(np.array([[zlib.crc32(n.encode()),*np.round(M_[:3,:4]*200).ravel()] for n,_,Ms in inst for M_ in Ms]).reshape(-1,13))
+    dag=bpy.data.scenes.get('Dag') or sc;av=bpy.data.scenes.get('Avond');zon=bpy.data.objects['Zon'];L_=[o for o in bpy.data.objects if o.type=='LIGHT' and o is not zon]
+    LC=np.array([o.matrix_world.translation for o in L_]).reshape(-1,3);LH=hsh(np.array([[zlib.crc32(o.data.type.encode()),*[round(x*200) for r_ in o.matrix_world for x in r_],*[round(x*500) for x in o.data.color],round(o.data.energy*50)] for o in L_]).reshape(-1,21))
+    G_=str([[round(x,3) for r_ in zon.matrix_world for x in r_],round(zon.data.energy,3),sorted(m.name for m in ms)[:0],bool(av)])
+    vuil=np.ones(n0,bool);vs_=np.ones(len(SH),bool);W={k:np.zeros((n0,3)) for k in('_DAG','_AVOND')};Z={k:np.zeros((len(SH),3)) for k in W}
+    if os.path.exists(CACHE) and not os.environ.get('VOL'):
+        c=np.load(CACHE,allow_pickle=False)
+        if str(c['G'])==G_ and int(c['SPP'])>=SPP:
+            o_=np.argsort(c['H']);hs=c['H'][o_];ix=np.minimum(np.searchsorted(hs,H),len(hs)-1);zelf=hs[ix]==H;src_=o_[ix]
+            so=np.argsort(c['SH']) if len(c['SH']) else np.zeros(0,int);zs=np.zeros(len(SH),bool)
+            if len(so) and len(SH):sh=c['SH'][so];sx=np.minimum(np.searchsorted(sh,SH),len(sh)-1);zs=sh[sx]==SH;ss_=so[sx]
+            vuil=~zelf;vs_=~zs
+            for P_,R_a in ((np.concatenate([V[~zelf],c['V'][~np.isin(c['H'],H)]]),.9),(np.concatenate([SC[~zs],c['SC'][~np.isin(c['SH'],SH)]]),.45),(np.concatenate([LC[~np.isin(LH,c['LH'])],c['LC'][~np.isin(c['LH'],LH)]]),3.)):
+                if len(P_):
+                    t=cKDTree(P_);vuil|=np.isfinite(t.query(V,distance_upper_bound=R_a,workers=4)[0])
+                    if len(SC):vs_|=np.isfinite(t.query(SC,distance_upper_bound=R_a,workers=4)[0])
+            for k in W:
+                W[k][zelf]=c[k][src_[zelf]]
+                if zs.any():Z[k][zs]=c['Z'+k][ss_[zs]]
+    print('LICHT opnieuw',int(vuil.sum()),'van',n0,'punten en',int(vs_.sum()),'van',len(SH),'planten; voorbereiding',round(time.time()-tt,1),flush=True)
+    if vuil.any() or vs_.any():
+        fv=vuil[F].any(1);SL=[slot[i] for i in np.flatnonzero(vs_)]
+        def mesh(naam,F_,M_i,extra=None):
+            u,inv=np.unique(F_,return_inverse=True);P=V[u];Q=inv.reshape(-1,3);no=N_[F_.ravel()];mi_=M_i;mats=list(ms)
+            if extra is not None and len(extra):
+                q=np.concatenate([np.array(pf)[a:b] for a,b in extra]);e=np.array(pv)[q.ravel()].reshape(-1,3);k=np.arange(len(q))[:,None]*4+len(P);T=np.concatenate([k+[0,1,2],k+[0,2,3]],1).reshape(-1,3);d=e.reshape(-1,4,3);nn=np.cross(d[:,1]-d[:,0],d[:,2]-d[:,0]);nn/=np.linalg.norm(nn,axis=1)[:,None]
+                P=np.concatenate([P,e]);Q=np.concatenate([Q,T]);no=np.concatenate([no,np.repeat(nn,6,0)]);mi_=np.concatenate([mi_,np.full(len(T),len(mats))]);mats.append(mt_('meet'))
+            me=bpy.data.meshes.new(naam);me.vertices.add(len(P));me.vertices.foreach_set('co',P.astype('f4').ravel());me.loops.add(Q.size);me.loops.foreach_set('vertex_index',Q.ravel().astype('i4'));me.polygons.add(len(Q));me.polygons.foreach_set('loop_start',np.arange(0,Q.size,3,dtype='i4'))
+            for q in mats:me.materials.append(q)
+            me.polygons.foreach_set('material_index',mi_.astype('i4'));me.update(calc_edges=True);me.polygons.foreach_set('use_smooth',np.ones(len(Q),bool));me.normals_split_custom_set(no.tolist());me.uv_layers.new(name='UVMap');me.color_attributes.new('B','FLOAT_COLOR','CORNER');return bpy.data.objects.new(naam,me),u,len(F_)
+        o,u,nf=mesh('bak',F[fv],MI[fv],SL);obs=[o]
+        if (~fv).any():obs.append(mesh('rest',F[~fv],MI[~fv])[0])
+        namen={n for n,_,_ in inst}          # originelen die in het vaste deel zitten verbergen
+        for x in bpy.data.objects:
+            if x.type in('MESH','CURVE') and x.data and x.data.name not in namen:x.hide_render=True
+        for x in obs:x.hide_render=False
+        lus=F[fv].ravel()
+        def doe(sn,passes,spp):
+            c=sn.cycles;c.samples=spp;c.use_adaptive_sampling=False;c.max_bounces=4;c.diffuse_bounces=4
             for x in list(bpy.context.selected_objects):x.select_set(False)
-            ob.select_set(True);bpy.context.view_layer.objects.active=ob;ob.data.color_attributes.active_color=ob.data.color_attributes['B']
-            _t=time.time();bpy.ops.object.bake(type='DIFFUSE',pass_filter=passes,target='VERTEX_COLORS',use_clear=True);print('  bak',ob.name,spp,round(time.time()-_t,1),flush=True);uit.append(lees(ob))
-        return uit
-    SPP=int(os.environ.get('SPP','16'));res={}
-    dag=bpy.data.scenes.get('Dag') or sc;zon=bpy.data.objects['Zon'];bg=next(n for n in dag.world.node_tree.nodes if n.type=='BACKGROUND');sterk=bg.inputs[1].default_value
-    bpy.context.window.scene=dag;dag.collection.objects.link(o);dag.collection.objects.link(po);bpy.context.view_layer.update()
-    zon.hide_render=True;a=doe(dag,{'DIRECT','INDIRECT'},SPP);zon.hide_render=False;bg.inputs[1].default_value=0;b=doe(dag,{'INDIRECT'},SPP);bg.inputs[1].default_value=sterk;res['_DAG']=[x+y for x,y in zip(a,b)]
-    av=bpy.data.scenes.get('Avond')
-    if av:
-        bpy.context.window.scene=av;av.collection.objects.link(o);av.collection.objects.link(po)
-    else:                                 # versies zonder tuinverlichting: alleen licht uit het huis
-        av=dag;n=av.world.node_tree.nodes;next(x for x in n if x.type=='TEX_ENVIRONMENT').image=bpy.data.images.load('/tmp/claude-0/s/991619665882/scratchpad/assets/sky_avond.hdr');next(x for x in n if x.type=='MIX').inputs[7].default_value=(.62,.66,1,1);bg.inputs[1].default_value=.17;zon.hide_render=True
-        with bpy.data.libraries.load('/home/user/tuin/tuin_ontwerp_v2.blend') as (src,dst):dst.objects=[n for n in src.objects if n.split('.')[0] in('Woonkamer','Slaapkamer','Wandlamp')]
-        for x in dst.objects:av.collection.objects.link(x)
-    bpy.context.view_layer.update();res['_AVOND']=doe(av,{'DIRECT','INDIRECT'},int(SPP*1.6))
-    out={};pr={}
-    enc=lambda v:np.concatenate([(np.sqrt(np.clip(v/2.0,0,1))*255).round().astype('u1'),np.full((len(v),1),255,'u1')],1)
-    for k,(a,b) in res.items():
-        w=np.zeros((len(V),3));t=np.bincount(F.ravel(),minlength=len(V))
-        for d_ in range(3):w[:,d_]=np.bincount(F.ravel(),a[:,d_],len(V))/np.maximum(t,1)
-        ij=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]);ij=ij[(N_[ij[:,0]]*N_[ij[:,1]]).sum(1)>.9];ij=np.concatenate([ij,ij[:,::-1]]);nb=np.maximum(np.bincount(ij[:,0],minlength=len(V)),1)
-        for _ in range(2):   # ruis gladstrijken tussen buurpunten
-            g=np.stack([np.bincount(ij[:,0],w[ij[:,1],d_],len(V)) for d_ in range(3)],1)/nb[:,None];w=np.where((np.bincount(ij[:,0],minlength=len(V))>0)[:,None],w*.5+g*.5,w)
-        print(k,'gem',w.mean(0).round(3),'p99',np.percentile(w,99).round(3))
-        for m,o0,n_ in stuk:out.setdefault(m,{})[k]=enc(w[o0:o0+n_])
-        if pf:
-            f=b.reshape(-1,4,3).mean(1);z=[]
-            for i,j in slot:g=f[i:j].reshape(-1,5,3);z.append(g[:,0].mean(0)*.5+g[:,1:].mean((0,1))*.5)
-            pr[k]=enc(np.array(z))[:,:3]
-    return out,pr
-import os,time;t0=time.time();BAK,PR=bak();print('BAKKEN s',round(time.time()-t0,1))
+            o.select_set(True);bpy.context.view_layer.objects.active=o;a=o.data.color_attributes['B'];o.data.color_attributes.active_color=a;_t=time.time()
+            bpy.ops.object.bake(type='DIFFUSE',pass_filter=passes,target='VERTEX_COLORS',use_clear=True);b=np.empty(len(a.data)*4,'f');o.data.color_attributes['B'].data.foreach_get('color',b);print('  bak',spp,round(time.time()-_t,1),flush=True);return b.reshape(-1,4)[:,:3].astype('f8')
+        res={};bg=next(n for n in dag.world.node_tree.nodes if n.type=='BACKGROUND');sterk=bg.inputs[1].default_value
+        bpy.context.window.scene=dag
+        for x in obs:dag.collection.objects.link(x)
+        bpy.context.view_layer.update()
+        zon.hide_render=True;a=doe(dag,{'DIRECT','INDIRECT'},SPP);zon.hide_render=False;bg.inputs[1].default_value=0;b=doe(dag,{'INDIRECT'},SPP);bg.inputs[1].default_value=sterk;res['_DAG']=a+b
+        if av:
+            bpy.context.window.scene=av
+            for x in obs:av.collection.objects.link(x)
+        else:                                 # versies zonder tuinverlichting: alleen licht uit het huis
+            av=dag;n=av.world.node_tree.nodes;next(x for x in n if x.type=='TEX_ENVIRONMENT').image=bpy.data.images.load('/tmp/claude-0/s/991619665882/scratchpad/assets/sky_avond.hdr');next(x for x in n if x.type=='MIX').inputs[7].default_value=(.62,.66,1,1);bg.inputs[1].default_value=.17;zon.hide_render=True
+            with bpy.data.libraries.load('/home/user/tuin/tuin_ontwerp_v2.blend') as (src,dst):dst.objects=[n for n in src.objects if n.split('.')[0] in('Woonkamer','Slaapkamer','Wandlamp')]
+            for x in dst.objects:av.collection.objects.link(x)
+        bpy.context.view_layer.update();res['_AVOND']=doe(av,{'DIRECT','INDIRECT'},int(SPP*1.6))
+        ij=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]);ij=ij[(N_[ij[:,0]]*N_[ij[:,1]]).sum(1)>.9];ij=np.concatenate([ij,ij[:,::-1]]);ij=ij[vuil[ij[:,0]]];cnt=np.bincount(ij[:,0],minlength=n0);t=np.bincount(lus,minlength=n0)
+        for k,a in res.items():
+            w=W[k]
+            for d_ in range(3):w[vuil,d_]=(np.bincount(lus,a[:nf*3,d_],n0)/np.maximum(t,1))[vuil]
+            for _ in range(2):   # ruis gladstrijken tussen buurpunten
+                g=np.stack([np.bincount(ij[:,0],w[ij[:,1],d_],n0) for d_ in range(3)],1)/np.maximum(cnt,1)[:,None];r_=vuil&(cnt>0);w[r_]=w[r_]*.5+g[r_]*.5
+            f=a[nf*3:].reshape(-1,6,3).mean(1);q=0
+            for i,(s0,s1) in zip(np.flatnonzero(vs_),SL):g=f[q:q+s1-s0].reshape(-1,5,3);q+=s1-s0;Z[k][i]=g[:,0].mean(0)*.5+g[:,1:].mean((0,1))*.5
+    np.savez(CACHE,H=H,V=V.astype('f4'),SH=SH,SC=SC,LH=LH,LC=LC,G=G_,SPP=SPP,**{k:W[k].astype('f4') for k in W},**{'Z'+k:Z[k].astype('f4') for k in Z})
+    enc=lambda v:np.concatenate([(np.sqrt(np.clip(v/2.0,0,1))*255).round().astype('u1'),np.full((len(v),1),255,'u1')],1);out={}
+    for k in W:
+        for m,o0,n_ in stuk:out.setdefault(m,{})[k]=enc(W[k][o0:o0+n_])
+    return out,({k:enc(Z[k])[:,:3] for k in Z} if len(SH) else {})
+t0=time.time();print('TIJD lezen',round(t0-T00,1));BAK,PR=bak();print('BAKKEN s',round(time.time()-t0,1))
 st=0;rep=[];INST=[]
 from mathutils import Matrix
 Cc=Matrix(((1,0,0,0),(0,0,1,0),(0,-1,0,0),(0,0,0,1)))
@@ -320,6 +350,7 @@ J['buffers']=[dict(byteLength=len(BIN))];js=json.dumps(J,separators=(',',':')).e
 open(OUT,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(js)+len(BIN))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(BIN),b'BIN\0')+BIN)
 rep.sort(key=lambda r:-r[0]);print('DRIEHOEKEN getekend',st,'meshes',len(J['meshes']),'MB',round(len(BIN)/1e6,1));print(rep[:22])
 
+print('TIJD glb',round(time.time()-T00,1))
 # ---------- loopkaart (0.1 m): hoogte in cm +100, 255 = geblokkeerd
 vv=[];ff=[];soil=set();q=0
 for o,parts in solids:
@@ -359,3 +390,5 @@ for o in bpy.data.objects:
     if o.type=='CAMERA':
         l=o.matrix_world.translation;d=o.matrix_world.to_quaternion()@Vector((0,0,-1));cams.append(dict(name=o.name,pos=[round(l.x,3),round(l.z,3),round(-l.y,3)],dir=[round(d.x,4),round(d.z,4),round(-d.y,4)],lens=o.data.lens))
 json.dump(dict(walk=dict(x0=X0,y0=Y0,nx=NX,ny=NY,cell=.1,data=base64.b64encode(G.tobytes()).decode()),cams=cams,inst=INST,trees=trees,mats={m:MATS.get(m,{}) for m in mid}),open(META,'w'),separators=(',',':'))
+
+print('TIJD klaar',round(time.time()-T00,1))
