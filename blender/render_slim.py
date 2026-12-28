@@ -7,7 +7,8 @@ from scipy.ndimage import binary_dilation,label,find_objects,uniform_filter
 K=os.environ.get('RC') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'exp/rc');os.makedirs(K,exist_ok=True)
 t0=time.time();bpy.ops.wm.open_mainfile(filepath=sys.argv[1]);print('laden',round(time.time()-t0,1),flush=True);uit=sys.argv[2]
 TMP=os.path.join(K,'_tmp%d.png'%os.getpid())
-def render(s,spp,pct,vak=None):
+def render(s,spp,pct,vak=None,proef=False):
+    s.cycles.sampling_pattern='TABULATED_SOBOL' if proef else 'AUTOMATIC'   # proefbeeld: vast ruispatroon, los van het vorige beeld in de rij
     r=s.render;r.resolution_percentage=pct;s.cycles.samples=spp;r.use_border=r.use_crop_to_border=vak is not None
     if vak:r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=vak
     r.filepath=TMP;bpy.ops.render.render(write_still=True,scene=s.name);im=Image.open(TMP).convert('RGB');im.load();return im
@@ -15,8 +16,9 @@ for j in sys.argv[3:]:
     sn,cam,spp,naam=j.split(':');cam=int(cam);spp=int(spp);t=time.time();s=bpy.data.scenes[sn] if sn in bpy.data.scenes else bpy.context.scene;bpy.context.window.scene=s
     s.camera=next(o for o in s.objects if o.type=='CAMERA' and o.name.startswith(f'Camera {cam} '))
     r=s.render;r.resolution_x,r.resolution_y=(900,1800) if cam==5 else (1500,2000) if cam==6 else (2000,1126);r.use_persistent_data=True;PCT=int(os.environ.get('PCT','70'))
-    sleutel=f'{sn}:{cam}:{spp}:{PCT}';doel=f'{uit}/{naam}.png';cf=f'{K}/{naam}.npz'
-    pr=np.asarray(render(s,6,20)).astype('f4');tp=time.time()-t;vakken=None
+    sleutel=f'{sn}:{cam}:{spp}:{PCT}:p2';doel=f'{uit}/{naam}.png';cf=f'{K}/{naam}.npz'
+    pr=np.asarray(render(s,6,20,proef=True)).astype('f4');tp=time.time()-t;vakken=None
+    if os.environ.get('ALLEEN_PROEF'):np.savez(cf,p=pr,s=sleutel);print('render',naam,'proefbeeld ververst',flush=True);continue
     if os.path.exists(cf) and os.path.exists(f'{K}/{naam}.png') and not os.environ.get('VOL'):
         c=np.load(cf)
         if str(c['s'])==sleutel and c['p'].shape==pr.shape:
