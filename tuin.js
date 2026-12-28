@@ -10,6 +10,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 const $=s=>document.querySelector(s);
+const V=new URL(import.meta.url).search;          // versie uit index.html, tegen oude bestanden in de browser
 const A='assets/',raak=matchMedia('(pointer:coarse)').matches,param=new URLSearchParams(location.search);
 const licht=param.has('licht')||raak;           // lichte weergave voor telefoons (of ?licht)
 document.body.classList.toggle('raak',raak);
@@ -32,7 +33,7 @@ const uAvond={value:0};
 
 // ---------------------------------------------------------------- texturen en materialen
 const tl=new THREE.TextureLoader(),tex={};
-const T=(n,kleur=true)=>tex[n]??=(()=>{const t=tl.load(A+'tex/'+n+(n==='gaas'?'.png':'.webp'),vies);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=licht?4:8;if(kleur)t.colorSpace=THREE.SRGBColorSpace;return t})();
+const T=(n,kleur=true)=>tex[n]??=(()=>{const t=tl.load(A+'tex/'+n+(n==='gaas'?'.png':'.webp')+V,vies);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=licht?4:8;if(kleur)t.colorSpace=THREE.SRGBColorSpace;return t})();
 const RUIS=`varying vec3 vWp;
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -101,7 +102,7 @@ function materiaal(n,d={}){
 const pm=new THREE.PMREMGenerator(rend),lucht={};
 async function haalLucht(w){
   if(lucht[w])return lucht[w];
-  const [h,b]=await Promise.all([new RGBELoader().loadAsync(A+`lucht_${w}.hdr`),tl.loadAsync(A+`lucht_${w}.webp`)]);
+  const [h,b]=await Promise.all([new RGBELoader().loadAsync(A+`lucht_${w}.hdr${V}`),tl.loadAsync(A+`lucht_${w}.webp${V}`)]);
   h.mapping=b.mapping=THREE.EquirectangularReflectionMapping;b.colorSpace=THREE.SRGBColorSpace;
   const env=pm.fromEquirectangular(h).texture;h.dispose();return lucht[w]={env,b};
 }
@@ -145,7 +146,7 @@ function bomen(lijst){
 
 // ---------------------------------------------------------------- versies laden
 const lader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const versies=await (await fetch('versies.json')).json(),klaar=new Map();
+const versies=await (await fetch('versies.json'+V)).json(),klaar=new Map();
 let comp=null,gloed=null,nu=null,avond=false,lopen=false,verzoek=0;
 async function haal(url,voort){
   const r=await fetch(url);if(!r.ok)throw Error(r.status);const tot=+r.headers.get('content-length')||5e6,l=r.body.getReader(),d=[];let n=0;
@@ -155,7 +156,7 @@ async function haal(url,voort){
 async function laadVersie(id){
   if(klaar.has(id))return klaar.get(id);
   $('#balk').style.width='0';$('#laadtekst').textContent=versies.find(v=>v.id===id).naam+' laden';$('#laden').classList.remove('weg');
-  const [buf,meta]=await Promise.all([haal(A+`modellen/${id}.glb`,f=>$('#balk').style.width=f*92+'%'),fetch(A+`modellen/${id}.json`).then(r=>r.json())]);
+  const [buf,meta]=await Promise.all([haal(A+`modellen/${id}.glb${V}`,f=>$('#balk').style.width=f*92+'%'),fetch(A+`modellen/${id}.json${V}`).then(r=>r.json())]);
   const g=(await lader.parseAsync(buf,'')).scene,r=zaad(11),extra=[],K=new THREE.Color;
   g.traverse(o=>{if(!o.isMesh)return;
     const n=o.material.name,d=meta.mats[n]||{};o.material=materiaal(n,d);const door=o.material.transparent;
@@ -278,7 +279,7 @@ $('#modus').onclick=e=>{const w=e.target.dataset.w;if(w&&nu&&(w==='loop')!==lope
 $('#licht').onclick=e=>{const w=e.target.dataset.w;if(w&&nu){avond=w==='avond';lichtknop();zetLicht();bewaar()}};
 const lichtknop=()=>{for(const b of $('#licht').children)b.setAttribute('aria-pressed',(b.dataset.w==='avond')===avond)};
 let foto=0;const gal=$('#galerij'),fl=()=>versies.find(v=>v.id===nu.id).beelden;
-const toon=d=>{const l=fl();foto=(foto+d+l.length)%l.length;$('#foto').src=A+`beelden/${l[foto]}.webp`;$('#foto').alt=`Render ${foto+1} van ${versies.find(v=>v.id===nu.id).naam}`;$('#teller').textContent=`${foto+1} van ${l.length}`;$('#vorige').hidden=$('#volgende').hidden=l.length<2};
+const toon=d=>{const l=fl();foto=(foto+d+l.length)%l.length;$('#foto').src=A+`beelden/${l[foto]}.webp${V}`;$('#foto').alt=`Render ${foto+1} van ${versies.find(v=>v.id===nu.id).naam}`;$('#teller').textContent=`${foto+1} van ${l.length}`;$('#vorige').hidden=$('#volgende').hidden=l.length<2};
 $('#toonbeelden').onclick=()=>{foto=0;toon(0);gal.showModal()};$('#vorige').onclick=()=>toon(-1);$('#volgende').onclick=()=>toon(1);$('#sluit').onclick=()=>gal.close();
 gal.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')toon(-1);if(e.key==='ArrowRight')toon(1)});gal.addEventListener('click',e=>{if(e.target===gal)gal.close()});
 

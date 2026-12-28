@@ -273,7 +273,7 @@ def bak():
             ob.select_set(True);bpy.context.view_layer.objects.active=ob;ob.data.color_attributes.active_color=ob.data.color_attributes['B']
             _t=time.time();bpy.ops.object.bake(type='DIFFUSE',pass_filter=passes,target='VERTEX_COLORS',use_clear=True);print('  bak',ob.name,spp,round(time.time()-_t,1),flush=True);uit.append(lees(ob))
         return uit
-    SPP=int(os.environ.get('SPP','160'));res={}
+    SPP=int(os.environ.get('SPP','16'));res={}
     dag=bpy.data.scenes.get('Dag') or sc;zon=bpy.data.objects['Zon'];bg=next(n for n in dag.world.node_tree.nodes if n.type=='BACKGROUND');sterk=bg.inputs[1].default_value
     bpy.context.window.scene=dag;dag.collection.objects.link(o);dag.collection.objects.link(po);bpy.context.view_layer.update()
     zon.hide_render=True;a=doe(dag,{'DIRECT','INDIRECT'},SPP);zon.hide_render=False;bg.inputs[1].default_value=0;b=doe(dag,{'INDIRECT'},SPP);bg.inputs[1].default_value=sterk;res['_DAG']=[x+y for x,y in zip(a,b)]
