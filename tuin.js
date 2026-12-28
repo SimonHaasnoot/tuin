@@ -191,8 +191,8 @@ async function kies(id,start){
 const bewaar=()=>history.replaceState(null,'','#'+nu.id+(avond?'-avond':''));
 
 // ---------------------------------------------------------------- standpunten
-const PLEK=[['10','Overzicht'],['2','Vogelvlucht'],['3','Vanuit de pui'],['9','Terras'],['14','Overkapping'],['15','Doorgang'],['12','Vuurplek'],['16','Hangmat'],['13','Zijkant'],['7','Schuur'],['17','Poort'],['1','Achterin'],['6','Oprit'],['5','Bovenaf']];
-const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id))return[];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
+const PLEK=[['10','Overzicht'],['2','Vogelvlucht'],['3','Vanuit de pui'],['18','Woonkamer'],['9','Terras'],['14','Overkapping'],['15','Doorgang'],['12','Vuurplek'],['16','Hangmat'],['13','Zijkant'],['4','Voortuin'],['7','Schuur'],['17','Poort'],['1','Achterin'],['6','Oprit'],['5','Bovenaf']];
+const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id)||n==='4'&&nu.id!=='v3')return[];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
 function maakPlekken(){$('#plekken').replaceChildren(...plekken().map(p=>{const b=document.createElement('button');b.textContent=p.t;b.onclick=()=>naarPlek(p);return b}))}
 let vlucht=null;
 function naarPlek(p,direct){

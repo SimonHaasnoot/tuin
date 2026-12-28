@@ -11,7 +11,7 @@
  {"id":"v2","naam":"Ontwerp 2","kort":"Ontwerp 2","tekst":"Overkapping met schuurtje tegen het huis, een dieper terras met eettafel en een kleinere vuurplek.",
   "maten":[["Overkapping","2,7 × 3,9 m"],["Schuurtje","2,7 × 2,2 m"],["Terras","3,6–4,1 m diep"],["Vuurplek","3,5 m doorsnee"],["Gazon","16 m²"],["Doorgang langs de haag","1,42 m"]],
   "beelden":["v2_1","v2_2","v2_3","v2_4","v2_5","v2_6","v2_7"]},
- {"id":"v3","naam":"Ontwerp 3","kort":"Ontwerp 3","tekst":"Een rond terras dat eindigt op de hoek van het huis, een verhoogd stuk gras rond de hangmat, een vuurplek met ronde bank en lichtsnoer, en een poort naast de schuur.",
-  "maten":[["Terras","rond, tot 3,7 m diep, 18 m²"],["Eettafel","1,30 m rond, 6 stoelen"],["Vuurplek","3,5 m doorsnee"],["Hoogteverschil hangmat","26 cm"],["Gazon","18 m², waarvan 7 verhoogd"],["Poort naar de oprit","1,0 m breed"],["Doorgang langs de haag","1,42 m"]],
+ {"id":"v3","naam":"Ontwerp 3","kort":"Ontwerp 3","tekst":"Een rond terras dat eindigt op de hoek van het huis, een verhoogd stuk gras rond de hangmat, een vuurplek met ronde bank en planten erachter, en een overkapping tot aan het hek met een muur aan de straatkant. Een overdekte gang met deur leidt naar de voortuin.",
+  "maten":[["Terras","rond, tot 3,7 m diep, 18 m²"],["Eettafel","1,30 m rond, 6 stoelen"],["Vuurplek","3,5 m doorsnee"],["Hoogteverschil hangmat","26 cm"],["Gazon","17 m², waarvan 7 verhoogd"],["Poort naar de oprit","1,0 m breed"],["Overkapping","4,4 × 3,9 m, 2,5 m hoog"],["Schuurtje","2,7 × 2,2 m"],["Gang naar de voortuin","1,68 m breed, deur 0,96 m"]],
   "beelden":["v3_1","v3_2","v3_3","v3_4","v3_5","v3_6","v3_7","v3_8"]}
 ]

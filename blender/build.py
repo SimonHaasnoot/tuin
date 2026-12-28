@@ -310,8 +310,8 @@ mb.box((SLID[0]-.02,HY1-.10,-.08),(SLID[1]+.02,HY1+.05,.02),'Beton antraciet');m
 mb=MB();zi=2.72
 mb.poly([(5.2,HY1-.15,.01),(10.7,HY1-.15,.01),(10.7,7,.01),(5.2,7,.01)][::-1],'Interieur vloer')
 for P in ([(5.2,7,0),(10.7,7,0),(10.7,7,zi),(5.2,7,zi)],[(5.2,7,0),(5.2,HY1-.2,0),(5.2,HY1-.2,zi),(5.2,7,zi)],[(10.7,7,0),(10.7,HY1-.2,0),(10.7,HY1-.2,zi),(10.7,7,zi)],[(5.2,7,zi),(10.7,7,zi),(10.7,HY1-.2,zi),(5.2,HY1-.2,zi)]):mb.poly(P,'Interieur wand')
-mb.box((6.4,9.6,.012),(9.0,12.2,.022),'Vloerkleed');mb.box((8.2,11.7,.0),(9.3,12.4,.42),'Bank mosterd');mb.box((5.4,9.4,0),(6.3,12.0,.45),'Loungeset');mb.box((5.3,9.4,.0),(5.55,12.0,.85),'Loungeset');mb.box((7.0,10.4,.33),(8.1,11.2,.37),'Tafelblad')
-for a in ((7.1,10.5),(8.0,10.5),(7.1,11.1),(8.0,11.1)):mb.cyl((*a,0),(*a,.33),.02,'Staal zwart',8)
+if not V4:mb.box((6.4,9.6,.012),(9.0,12.2,.022),'Vloerkleed');mb.box((8.2,11.7,.0),(9.3,12.4,.42),'Bank mosterd');mb.box((5.4,9.4,0),(6.3,12.0,.45),'Loungeset');mb.box((5.3,9.4,.0),(5.55,12.0,.85),'Loungeset');mb.box((7.0,10.4,.33),(8.1,11.2,.37),'Tafelblad')
+for a in () if V4 else ((7.1,10.5),(8.0,10.5),(7.1,11.1),(8.0,11.1)):mb.cyl((*a,0),(*a,.33),.02,'Staal zwart',8)
 mb.obj('Interieur woonkamer',H,bevel=.02)
 def curtain(x0,x1,n):
     vs=[];fs=[];k=int((x1-x0)/.012);r=random.Random(int(x0*100));ph=0
@@ -321,7 +321,7 @@ def curtain(x0,x1,n):
     for i in range(k):fs.append((2*i,2*i+2,2*i+3,2*i+1))
     me=bpy.data.meshes.new('Gordijn');me.from_pydata(vs,[],fs);me.uv_layers.new(name='UVMap');me.materials.append(M['Gordijn']);me.shade_smooth();o=bpy.data.objects.new('Gordijn',me);coll(H).objects.link(o)
 il=bpy.data.lights.new('Interieurlicht','AREA');il.energy=55;il.size=3;io=bpy.data.objects.new('Interieurlicht',il);io.location=(8,11.2,2.65);coll('Licht en camera').objects.link(io)
-curtain(6.2,7.28,0);curtain(8.72,9.95,0)
+if not V4:curtain(6.2,7.28,0);curtain(8.72,9.95,0)
 # daken
 ang=math.atan(SL);ov=.03;dy=HY1-HY0
 VW=Vector((1,0,SL));lw=(RX-HX0)*math.sqrt(1+SL*SL);le=(RX-EX0)*math.sqrt(1+SL*SL)
@@ -593,7 +593,7 @@ def grid(name,x0,x1,y0,y1,st,mt,zf,c=TT,hole=None,uvs=1):
     me.materials.append(M[mt]);me.shade_smooth();o=bpy.data.objects.new(name,me);coll(c).objects.link(o);return o
 inhouse=lambda x,y:(HX0-.02<x<HX1+.2 and HY0<y<HY1+.0) or (EX0<x<=HX0 and HY0<y<EY1)
 path=lambda x,y:8.55<x<9.44 and y<HY0
-tuin=grid('Tuin gras',.0,PW-.05,.0,OY0,.1,'Bodem',zt,hole=lambda x,y:inhouse(x,y) or path(x,y) or (x>SX0 and y>SY0) or interras(x,y,.05) or intrede(x,y,.05) or (ONTW and y>6.75))
+tuin=grid('Tuin gras',.0,PW-.05,.0,OY0,.1,'Bodem',zt,hole=lambda x,y:inhouse(x,y) or path(x,y) or (x>SX0 and y>SY0) or interras(x,y,.05) or intrede(x,y,.05) or (ONTW and y>6.75) or (V4 and 1.0<x<2.0 and 2.4<y<6.66 and (6.62-y)%.62<.52))
 if TERRAS:
     if not ONTW:grid('Grond onder terrasrand',TX0-.3,TX1+.03,HY1,HY1+4.6,.1,'Bodem',lambda x,y:zt(x,y)-.004,hole=lambda x,y:not(interras(x,y,.3) or intrede(x,y,.3)) or interras(x,y,-.3))
     def plaat(name,x0,x1,off,z,dik,achter,voor=.02,led=True):
@@ -871,6 +871,7 @@ cam('Camera 8 - terras zoals schets',(6.7,22.6,4.4),(7.3,14.6,.1),28)
 cam('Camera 9 - terras ooghoogte',(3.3,20.2,1.65),(7.4,14.7,.35),24)
 if ONTW:
     cam('Camera 10 - overzicht zoals ontwerpbeeld',(5.0,25.3,5.1),(5.45,16.4,.1),17);cam('Camera 11 - vanaf het terras',(8.2,13.5,1.7),(4.3,20.5,.1),20);cam('Camera 12 - bij het vuur',*(((4.95,18.95,1.62),(2.15,22.1,.55),21) if V4 else ((4.6,23.0,1.55),(6.0,15.0,.5),20)));cam('Camera 13 - pad langs het huis',*(((3.95,17.4,1.65),(3.45,11.0,1.1),22) if V3 else ((4.15,17.6,1.65),(2.75,10.5,.85),22) if V2 else ((4.35,17.0,1.6),(2.9,9.5,.7),22)))
+if V4:cam('Camera 18 - vanuit de woonkamer',(8.35,9.35,1.55),(7.55,16.0,.95),19)
 if V4:cam('Camera 16 - hangmat',(5.1,18.9,1.6),(1.3,17.9,.25),21);cam('Camera 17 - poort naar de oprit',(6.9,19.6,1.65),(8.0,23.8,.85),22)
 if V3:cam('Camera 14 - onder de overkapping',(3.15,14.15,1.55),(3.75,9.6,1.12),18);cam('Camera 15 - doorgang naar de voorkant',(1.62,14.1,1.65),(1.62,8.0,1.05),20)
 cam('Camera 7 - schuur',(6.6,18.2,1.65),(9.0,23.3,1.25),28)

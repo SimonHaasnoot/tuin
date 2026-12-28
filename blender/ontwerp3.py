@@ -29,6 +29,7 @@ def m_flame():
     L.new(at.outputs['Fac'],r.inputs[0]);L.new(r.outputs[0],em.inputs[0]);L.new(at.outputs['Fac'],p.inputs[0]);L.new(p.outputs[0],x.inputs[0]);L.new(em.outputs[0],x.inputs[1]);L.new(t.outputs[0],x.inputs[2]);L.new(x.outputs[0],o.inputs[0]);M['Vlam']=m
 m_flame()
 simple('Split basis',(176,156,126),.95);m_stone('Kiezel beige',srgb(196,174,142),srgb(232,218,194),.8);simple('Kussen bruin',(120,86,64),.95);simple('Kussen zand',(178,152,122),.95);simple('Vuurschaal',(38,36,36),.55,.6);simple('Lavasteen',(30,28,28),.95);simple('Zwerfkei',(112,106,100),.9)
+simple('Schors hout',(92,70,52),.95);simple('Kops hout',(196,158,112),.85);simple('Wand licht',(214,208,198),.9);simple('Bank linnen',(168,162,150),.95)
 # ---------- vlakken en krommen
 def spline(P,closed=False,d=.09):
     P=[np.array(p,float) for p in P];n=len(P);out=[]
@@ -72,7 +73,7 @@ def corten(name,P,top,closed=True,bot=-.42,t=.012):
     return mb.obj(name,OT)
 # ---------- INDELING
 G0=-(NST+1)*RIS
-PC=(2.50,21.60);PR=1.75;RB=1.87;HZ=.02          # RB: achterkant bank, HZ: hoogte rond de hangmat
+PC=(2.70,21.42);PR=1.75;RB=1.87;HZ=.02          # RB: achterkant bank, HZ: hoogte rond de hangmat
 PHE=spline([(3.58,16.46),(3.66,17.0),(3.50,17.6),(3.10,18.3),(2.65,18.95),(2.1,19.45),(1.5,19.75),(.9,19.93),(.53,20.0)]);PH=PHE+[(.53,16.44)]
 circ=lambda r,n=72:[(PC[0]+r*math.cos(2*math.pi*i/n),PC[1]+r*math.sin(2*math.pi*i/n)) for i in range(n)]
 fr_=lambda a,b,off=0,n=14:[(a+(b-a)*i/n,tfront(a+(b-a)*i/n,off)) for i in range(n+1)]
@@ -87,10 +88,10 @@ P5=[(.53,7.05),(.86,7.05),(.86,13.1),(.72,13.4),(.53,13.4)]
 P7=spline([(1.97,16.60),(2.8,16.55),(3.36,16.70),(3.46,17.12),(3.05,17.52),(2.35,17.54),(1.94,17.2)],True)
 aA=[(PC[0]+q*math.cos(a),PC[1]+q*math.sin(a)) for a in np.linspace(math.radians(78),math.radians(-22),36) for q in [RB+.04 if a>math.radians(31) else PR+.03]]
 P8=[(7.15,23.55),(3.0,23.60)]+aA+spline([aA[-1],(4.9,20.98),(5.6,20.92),(6.25,21.02),(6.7,21.4),(7.0,21.95),(7.15,22.6),(7.15,23.3)])[1:]
-PL_={'Bak 1 terras':(P1,.14),'Bak 2 boom':(P2,.20),'Bak 3 schutting':(P3,-.02),'Bak 4 terrashoek':(P4,.12),'Bak 5 zijgevel':(P5,.07),'Bak 7 lavendel':(P7,HZ+.10),'Bak 8 siergrassen':(P8,-.02)}
+PL_={'Bak 1 terras':(P1,.14),'Bak 2 boom':(P2,.20),'Bak 3 schutting':(P3,-.02),'Bak 4 terrashoek':(P4,.12),'Bak 7 lavendel':(P7,HZ+.10),'Bak 8 siergrassen':(P8,-.02)}
 LAWN=spline([(3.62,16.55),(3.98,17.05),(4.55,17.66),(5.4,18.16),(6.12,18.72),(6.62,19.5),(6.80,20.3),(6.72,20.95),(6.45,21.2)])+[(5.6,21.2),(4.9,21.2)]+[(PC[0]+(PR+.012)*math.cos(a),PC[1]+(PR+.012)*math.sin(a)) for a in np.linspace(math.radians(-22),math.radians(-116),24)]+[(1.7,19.3),(3.0,17.3)]
 def ovaal(x,y,a,b,rot,n=22):return [(x+a*math.cos(t)*math.cos(rot)-b*math.sin(t)*math.sin(rot),y+a*math.cos(t)*math.sin(rot)+b*math.sin(t)*math.cos(rot)) for t in [2*math.pi*k/n for k in range(n)]]
-S2=(2.28,6.80,5.015,12.90);YS=9.0                        # tegen de zijgevel: x0,y0,x1,y1; scheiding schuurtje/overkapping
+S2=(.42,6.80,5.015,12.90);xs=2.28;xi=.60;YS=9.0                        # tegen de zijgevel: x0,y0,x1,y1; scheiding schuurtje/overkapping
 S2P=[(S2[0]-.02,S2[1]-.02),(S2[2]+.02,S2[1]-.02),(S2[2]+.02,S2[3]+.045),(S2[0]-.02,S2[3]+.05)]
 KL=spline([(9.67,22.9),(8.85,22.55),(8.0,21.8),(7.52,20.8),(7.32,19.7),(6.80,18.70),(5.95,17.85),(4.98,17.28),(4.22,16.45),(3.80,15.5),(3.42,14.5),(2.75,13.68),(1.98,13.22),(1.58,12.3),(1.55,10.5),(1.55,8.5),(1.42,6.95)],d=.05);KL2=spline([(7.87,23.45),(7.86,23.0),(7.95,22.35)],d=.05)
 def verh(x,y):return G0*ss(11.8,16.4,y)*(1-ss(20.2,22.9,y)*ss(5.3,6.6,x))
@@ -227,7 +228,7 @@ for (x0_,y0_),(x1_,y1_) in zip(PAAL,PAAL[1:]):
         p=q[k];SNOER.append(p);mb.cyl(p,p-Vector((0,0,.05)),.012,'Staal zwart',10);bol(f'Lampje {len(SNOER)}',tuple(p-Vector((0,0,.078))),.030,'Lampglas',1.2)
 mb.obj('Lichtsnoer',OT)
 # paddenstoellampen bij de laatste stapsteen, en een zwerfkei
-VL=[(2.62,19.66),(4.24,20.70)];mb=MB()
+VL=[(2.84,19.47),(4.50,20.55)];mb=MB()
 for x,y in VL:mb.cyl((x,y,G0-.05),(x,y,G0+.40),.018,'Staal zwart',12);mb.cyl((x,y,G0+.40),(x,y,G0+.47),.036,'LED',16);mb.cyl((x,y,G0+.47),(x,y,G0+.53),.085,'Staal zwart',24,.015)
 mb.obj('Lampen vuurplek',OT)
 bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=4,radius=1)
@@ -256,7 +257,7 @@ m,N,L,b=mat('Lichtstraatglas',(.9,.95,.95),.05)
 _t=N.new('ShaderNodeBsdfTransparent');_t.inputs[0].default_value=(.90,.94,.94,1);_g=N.new('ShaderNodeBsdfGlossy');_g.inputs['Roughness'].default_value=.03;_x=N.new('ShaderNodeMixShader');_x.inputs[0].default_value=.07
 _o=[n for n in N if n.type=='OUTPUT_MATERIAL'][0];L.new(_t.outputs[0],_x.inputs[1]);L.new(_g.outputs[0],_x.inputs[2]);L.new(_x.outputs[0],_o.inputs['Surface']);M['Lichtstraatglas']=m
 x0,y0,x1,y1=S2;H2=2.55;mb=MB();zb=-.06;FL=TZ
-mb.box((x0+.03,y0+.03,zb),(x1,YS-.03,H2-.08),'Staal zwart')
+mb.box((xs+.03,y0+.03,zb),(x1,YS-.03,H2-.08),'Staal zwart')
 def vert(face,val,a0,a1,o,skip=(),mt='Ceder',top=None):
     n=round((a1-a0)/.075);w=(a1-a0)/n
     for i in range(n):
@@ -264,28 +265,63 @@ def vert(face,val,a0,a1,o,skip=(),mt='Ceder',top=None):
         for s0,s1,sz in skip:
             if s0<(a+b)/2<s1:z0=sz
         P,Q=((val,a,z0),(val+o*.022,b,H2-.02)) if face=='x' else ((a,val,z0),(b,val+o*.022,H2-.02));wb(mb,P,Q,mt)
-DR=(7.45,8.35,2.12);vert('x',x0+.03,y0,YS,-1,[DR]);vert('y',y0+.03,x0,3.06,-1);vert('y',YS-.03,x0,x1,1)
-wb(mb,(x0,y1-.14,zb),(x0+.14,y1,H2-.02),'Ceder');wb(mb,(x0,YS-.01,zb),(x0+.10,YS+.09,H2-.02),'Ceder')          # staanders
-wb(mb,(x0+.14,y1-.11,H2-.24),(x1,y1-.03,H2-.02),'Ceder');wb(mb,(x0+.03,YS+.09,H2-.24),(x0+.11,y1-.14,H2-.02),'Ceder');wb(mb,(x1-.06,YS,H2-.20),(x1,y1-.11,H2-.02),'Ceder')
-for i in range(7):wb(mb,(x0+.035,YS+.20+i*.125,.02),(x0+.075,YS+.245+i*.125,H2-.24),'Ceder')                 # open lattenscherm bij de keuken
-hx0,hx1,hy0,hy1=3.10,4.20,10.35,12.35                                                                 # lichtstraat
-n_=23;w=(x1-x0-.06)/n_
+DR=(7.45,8.35,2.12);DV=(1.0,2.02,2.14);vert('x',xs+.03,y0,YS,-1,[DR]);vert('y',y0+.03,xi,3.06,-1,[DV]);vert('y',y0+.03,xi,xs,1,[DV]);vert('y',YS-.03,xs,x1,1)
+for q in ((DV[0]-.03,DV[0]+.02),(DV[1]-.02,DV[1]+.03)):mb.box((q[0],y0-.005,zb),(q[1],y0+.065,DV[2]+.05),'Staal zwart')
+mb.box((DV[0]+.02,y0-.005,DV[2]),(DV[1]-.02,y0+.065,DV[2]+.05),'Staal zwart')
+wb(mb,(xs,y1-.14,zb),(xs+.14,y1,H2-.02),'Ceder');wb(mb,(xs,YS-.01,zb),(xs+.10,YS+.09,H2-.02),'Ceder')          # staanders
+wb(mb,(xi,y1-.11,H2-.24),(x1,y1-.03,H2-.02),'Ceder');wb(mb,(xs+.03,YS+.09,H2-.24),(xs+.11,y1-.14,H2-.02),'Ceder');wb(mb,(x1-.06,YS,H2-.20),(x1,y1-.11,H2-.02),'Ceder');wb(mb,(xi,y0+.06,H2-.20),(xi+.06,y1-.11,H2-.02),'Ceder')
+hx0,hx1,hy0,hy1=3.10,4.20,10.35,12.35;HOL=[(1.02,1.86,7.60,12.35),(hx0,hx1,hy0,hy1)]                         # twee lichtstraten
+n_=39;w=(x1-xi-.06)/n_
 for i in range(n_):
-    a,b=x0+.03+i*w+.002,x0+.03+(i+1)*w-.002
-    for q0,q1 in ([(YS,hy0),(hy1,y1-.03)] if hx0-.03<(a+b)/2<hx1+.03 else [(YS,y1-.03)]):wb(mb,(a,q0,H2-.045),(b,q1,H2-.022),'Ceder')
-rx0,ry0,rx1,ry1=x0-.16,y0-.02,x1,y1+.18
-for q in ((rx0,ry0,hx0,ry1),(hx1,ry0,rx1,ry1),(hx0,ry0,hx1,hy0),(hx0,hy1,hx1,ry1)):mb.box((q[0],q[1],H2-.02),(q[2],q[3],H2+.15),'Staal zwart')
-for q in ((hx0-.05,hy0-.05,hx0,hy1+.05),(hx1,hy0-.05,hx1+.05,hy1+.05),(hx0,hy0-.05,hx1,hy0),(hx0,hy1,hx1,hy1+.05)):mb.box((q[0],q[1],H2+.10),(q[2],q[3],H2+.26),'Staal zwart')
-for i in range(1,3):y=hy0+(hy1-hy0)*i/3;mb.box((hx0,y-.02,H2+.20),(hx1,y+.02,H2+.25),'Staal zwart')
-mb.poly([(hx0,hy0,H2+.24),(hx1,hy0,H2+.24),(hx1,hy1,H2+.24),(hx0,hy1,H2+.24)],'Lichtstraatglas')
-mb.box((x0+.012,DR[0],zb+.05),(x0+.03,DR[1],DR[2]),'Deur antraciet');mb.cyl((x0-.02,DR[0]+.09,1.05),(x0-.02,DR[0]+.21,1.05),.01,'Zink');mb.cyl((x0+.02,DR[0]+.09,1.05),(x0-.02,DR[0]+.09,1.05),.01,'Zink')
-for a,b in (((x0+.115,YS+.1,H2-.050),(x0+.127,y1-.15,H2-.046)),((x1-.075,YS+.1,H2-.050),(x1-.063,y1-.12,H2-.046))):mb.box(a,b,'LED')
+    a,b=xi+.03+i*w+.002,xi+.03+(i+1)*w-.002;m_=(a+b)/2;ya=y0+.06 if m_<xs else YS;sg=[(ya,y1-.03)]
+    for h0,h1,g0,g1 in HOL:
+        if h0-.03<m_<h1+.03:sg=[(ya,g0),(g1,y1-.03)]
+    for q0,q1 in sg:wb(mb,(a,q0,H2-.045),(b,q1,H2-.022),'Ceder')
+rx0,ry0,rx1,ry1=.27,y0-.10,x1,y1+.18;k0,k1=HOL[0][:2]
+for q in ((rx0,ry0,k0,ry1),(k1,ry0,hx0,ry1),(hx1,ry0,rx1,ry1)):mb.box((q[0],q[1],H2-.02),(q[2],q[3],H2+.15),'Staal zwart')
+for h0,h1,g0,g1 in HOL:
+    for q in ((h0,ry0,h1,g0),(h0,g1,h1,ry1)):mb.box((q[0],q[1],H2-.02),(q[2],q[3],H2+.15),'Staal zwart')
+    for q in ((h0-.05,g0-.05,h0,g1+.05),(h1,g0-.05,h1+.05,g1+.05),(h0,g0-.05,h1,g0),(h0,g1,h1,g1+.05)):mb.box((q[0],q[1],H2+.10),(q[2],q[3],H2+.26),'Staal zwart')
+    k=round((g1-g0)/.8)
+    for i in range(1,k):y=g0+(g1-g0)*i/k;mb.box((h0,y-.02,H2+.20),(h1,y+.02,H2+.25),'Staal zwart')
+    mb.poly([(h0,g0,H2+.24),(h1,g0,H2+.24),(h1,g1,H2+.24),(h0,g1,H2+.24)],'Lichtstraatglas')
+mb.box((xs+.012,DR[0],zb+.05),(xs+.03,DR[1],DR[2]),'Deur antraciet');mb.cyl((xs-.02,DR[0]+.09,1.05),(xs-.02,DR[0]+.21,1.05),.01,'Zink');mb.cyl((xs+.02,DR[0]+.09,1.05),(xs-.02,DR[0]+.09,1.05),.01,'Zink')
+for a,b in (((xs+.115,YS+.1,H2-.050),(xs+.127,y1-.15,H2-.046)),((x1-.075,YS+.1,H2-.050),(x1-.063,y1-.12,H2-.046)),((xi+.075,y0+.12,H2-.050),(xi+.087,y1-.12,H2-.046))):mb.box(a,b,'LED')
 mb.obj('Overkapping met schuurtje',OT,bevel=.002)
+mb=MB();mb.box((x0,y0-.02,-.35),(xi,y1+.16,H2-.02),'Baksteen');mb.obj('Muur straatzijde',OT)
+# deur naar de voortuin, naar binnen open tegen de muur
+mb=MB();T_=Matrix.Translation((DV[0]+.03,y0+.075,0))@Matrix.Rotation(math.radians(80),4,'Z');dw=.94
+for q in ((0,0,.03,.045,.045,2.11),(dw-.045,0,.03,dw,.045,2.11),(.045,0,.03,dw-.045,.045,.09),(.045,0,2.05,dw-.045,.045,2.11),(.045,0,1.02,dw-.045,.045,1.07)):mb.box((q[0],q[1],q[2]),(q[3],q[4],q[5]),'Staal zwart',rot=T_)
+for i in range(12):a=.004+(dw-.008)*i/12;wb(mb,(a,-.022,.03),(a+(dw-.008)/12-.006,0,2.11),'Ceder',T_)
+for y in (-.055,.085):mb.cyl(T_@Vector((dw-.10,y,1.05)),T_@Vector((dw-.24,y,1.05)),.010,'Zink',10);mb.cyl(T_@Vector((dw-.10,-.02 if y<0 else .045,1.05)),T_@Vector((dw-.10,y,1.05)),.010,'Zink',10)
+mb.obj('Poortdeur voortuin',OT,bevel=.002)
 mb=MB();uvf=lambda k,P:[(p[0]-TX0,p[1]-HY1) if k[0]=='z' else (p[0]+p[1],.3+p[2]) for p in P]
-mb.box((x0-.02,YS-.02,-.30),(x1,HY1-.06,FL),'Terrastegel',uvf);mb.obj('Vloer overkapping',OT)
-hole=dens([(hx0-.05,hy0-.05),(hx1+.05,hy0-.05),(hx1+.05,hy1+.05),(hx0-.05,hy1+.05)],.2);rnd_=dens([(rx0+.05,ry0+.05),(rx1-.01,ry0+.05),(rx1-.01,ry1-.05),(rx0+.05,ry1-.05)],.2)
-sd=region('Groendak',[rnd_,hole],lambda x,y:pip(rnd_,x,y)&~pip(hole,x,y),'Aarde',lambda x,y:H2+.14,.2)
+mb.box((xi-.01,YS-.02,-.30),(x1,HY1-.06,FL),'Terrastegel',uvf);mb.box((xi-.01,y0-.02,-.30),(xs+.03,YS-.02,FL),'Terrastegel',uvf);mb.box((.66,13.09,-.30),(1.30,13.62,FL),'Terrastegel',uvf);mb.obj('Vloer overkapping',OT)
+gaten=[dens([(a-.05,c-.05),(b+.05,c-.05),(b+.05,d+.05),(a-.05,d+.05)],.2) for a,b,c,d in HOL];rnd_=dens([(rx0+.05,ry0+.05),(rx1-.01,ry0+.05),(rx1-.01,ry1-.05),(rx0+.05,ry1-.05)],.2)
+sd=region('Groendak',[rnd_]+gaten,lambda x,y:pip(rnd_,x,y)&~pip(gaten[0],x,y)&~pip(gaten[1],x,y),'Aarde',lambda x,y:H2+.14,.2)
 scatter(sd,'Sedum',src('Sedumpollen',[tuft(f'sedum{i}',40,.06,700+i,'Sedum',.05,.004) for i in range(4)]),420,.6,1.4,33)
+# --- haardhout en zitbank langs de muur
+mb=MB();hy_,hz_=(8.0,9.55),1.62;hd=.33
+for y in (hy_[0],hy_[1]-.03):
+    for x in (xi+.02,xi+hd):mb.box((x,y,FL),(x+.03,y+.03,hz_),'Staal zwart')
+for z in (.10,hz_-.03):
+    for x in (xi+.02,xi+hd):mb.box((x,hy_[0]+.03,z),(x+.03,hy_[1]-.03,z+.03),'Staal zwart')
+    for y in (hy_[0],hy_[1]-.03):mb.box((xi+.05,y,z),(xi+hd,y+.03,z+.03),'Staal zwart')
+rr=random.Random(21);rij=0;z=.19
+while z<1.30+.0:
+    y=hy_[0]+.10+(.055 if rij%2 else 0)
+    while y<hy_[1]-.10:
+        q=rr.uniform(.044,.054);l=rr.uniform(-.015,.02);zz=z+rr.uniform(-.004,.004);mb.cyl((xi+.03,y,zz),(xi+hd+.02+l,y,zz),q,'Schors hout',9);mb.cyl((xi+hd+.02+l,y,zz),(xi+hd+.023+l,y,zz),q*.86,'Kops hout',9);y+=.108
+    z+=.094;rij+=1
+mb.obj('Haardhout',OT)
+mb=MB();b0,b1=9.90,12.50
+for k in range(4):wb(mb,(xi+.03+k*.10,b0,FL+.39),(xi+.122+k*.10,b1,FL+.42),'Teak')
+for y in (b0+.10,(b0+b1)/2-.03,b1-.16):mb.box((xi+.03,y,FL),(xi+.40,y+.06,FL+.39),'Staal zwart')
+mb.obj('Wandbank',OT,bevel=.003);mb=MB();w=(b1-b0-.04)/3
+for i in range(3):mb.box((xi+.03,b0+.02+i*w+.005,FL+.42),(xi+.42,b0+.02+(i+1)*w-.005,FL+.50),'Kussen')
+for y,g_ in ((10.2,'Kussen groen'),(10.62,'Kussen zand'),(12.18,'Kussen bruin')):mb.box((-.06,-.21,-.21),(.06,.21,.21),g_,rot=Matrix.Translation((xi+.14,y,FL+.71))@Matrix.Rotation(math.radians(-14),4,'Y'))
+mb.obj('Kussens wandbank',OT,bevel=.035)
+R_.seed(77)
 # --- lounge: houten bank tegen de gevel, poefs, tafel, kleed
 mb=MB();mb.box((2.85,10.35,FL),(4.72,12.62,FL+.012),'Kleed');mb.obj('Buitenkleed',OT,bevel=.004)
 mb=MB();a1,a0,b0,b1=x1-.08,x1-.90,10.15,12.65
@@ -299,20 +335,20 @@ for y,g_ in ((b0+.30,'Kussen groen'),(b1-.32,'Kussen groen')):mb.box((-.07,-.22,
 for y in (10.75,12.10):mb.cyl((2.98,y,FL+.012),(2.98,y,FL+.40),.24,'Kussen',28)
 mb.obj('Kussens en poefs',OT,bevel=.04);mb=MB();mb.cyl((3.62,11.42,FL+.36),(3.62,11.42,FL+.40),.42,'Teak',40);mb.cyl((3.62,11.42,FL+.012),(3.62,11.42,FL+.36),.05,'Staal zwart',16);mb.cyl((3.62,11.42,FL+.012),(3.62,11.42,FL+.03),.24,'Staal zwart',32);mb.obj('Ronde tafel',OT)
 # --- buitenkeuken tegen de schuurwand
-kx0,kx1,ky0,ky1=2.98,x1-.05,YS+.0,YS+.62;mb=MB();mb.box((kx0+.03,ky0,FL+.06),(kx1-.02,ky1-.05,FL+.88),'Staal zwart')
+kx0,kx1,ky0,ky1=2.44,x1-.05,YS+.0,YS+.62;mb=MB();mb.box((kx0+.03,ky0,FL+.06),(kx1-.02,ky1-.05,FL+.88),'Staal zwart')
 nk=3;w=(kx1-kx0)/nk
 for i in range(nk):
     for j in range(5):wb(mb,(kx0+i*w+.012,ky1-.05,FL+.09+j*.158),(kx0+(i+1)*w-.012,ky1-.028,FL+.09+j*.158+.152),'Ceder')
     mb.box((kx0+i*w+.12,ky1-.028,FL+.80),(kx0+(i+1)*w-.12,ky1-.012,FL+.815),'Staal zwart')
 mb.box((kx0-.02,ky0,FL+.88),(kx1,ky1,FL+.92),'Werkblad');mb.box((4.30,ky0+.14,FL+.915),(4.72,ky0+.48,FL+.925),'Staal zwart');mb.cyl((4.51,ky0+.09,FL+.92),(4.51,ky0+.09,FL+1.2),.012,'Staal zwart');mb.cyl((4.51,ky0+.09,FL+1.2),(4.51,ky0+.27,FL+1.2),.012,'Staal zwart')
-for z in (1.42,1.76):wb(mb,(3.15,YS,z),(4.85,YS+.20,z+.03),'Teak')
+for z in (1.42,1.76):wb(mb,(2.75,YS,z),(4.85,YS+.20,z+.03),'Teak')
 rr=random.Random(6);pp=[]
 for z in (1.45,1.79):
-    x=3.27
+    x=2.87
     while x<4.78:
         h=rr.uniform(.09,.13);mb.cyl((x,YS+.105,z),(x,YS+.105,z+h),.040,'Terracotta',18,.055);pp.append((x,YS+.105,z+h-.01));x+=rr.uniform(.20,.42)
 mb.obj('Buitenkeuken',OT,bevel=.002)
-kx,ky=2.68,YS+.36;bol('Kamado',(kx,ky,FL+.80),.235,'Kamado',1.22);mb=MB();mb.cyl((kx,ky,FL+.80),(kx,ky,FL+.835),.243,'Zink',36);mb.cyl((kx,ky,FL+1.06),(kx,ky,FL+1.14),.045,'Staal zwart',16);mb.box((kx-.10,ky+.25,FL+.88),(kx+.10,ky+.275,FL+.905),'Teak')
+kx,ky=.98,13.36;bol('Kamado',(kx,ky,FL+.80),.235,'Kamado',1.22);mb=MB();mb.cyl((kx,ky,FL+.80),(kx,ky,FL+.835),.243,'Zink',36);mb.cyl((kx,ky,FL+1.06),(kx,ky,FL+1.14),.045,'Staal zwart',16);mb.box((kx-.10,ky+.25,FL+.88),(kx+.10,ky+.275,FL+.905),'Teak')
 for a in (.78,2.35,3.92,5.5):mb.cyl((kx+.20*math.cos(a),ky+.20*math.sin(a),FL),(kx+.18*math.cos(a),ky+.18*math.sin(a),FL+.62),.013,'Staal zwart',8)
 mb.cyl((kx,ky,FL+.60),(kx,ky,FL+.625),.20,'Staal zwart',28);mb.obj('Kamado onderstel',OT)
 # --- hanglampen in de lichtstraat
@@ -338,13 +374,6 @@ def eetstoel(x,y,rot,nm):
     mb.obj(nm,OT,bevel=.004)
 for i in range(6):a=math.radians(47+60*i);eetstoel(ex+.80*math.cos(a),ey+.80*math.sin(a),a-math.pi/2,f'Eetstoel {i+1}')
 # ---------- poort (spijlen, zwart) op de lijn uit de tekening
-mb=MB();yg=6.80;gx=(.28,.86,1.96,2.25)
-for x in gx:mb.box((x-.03,yg-.03,-.1),(x+.03,yg+.03,1.82),'Staal zwart')
-for a,b in zip(gx,gx[1:]):
-    for z in (.10,1.72):mb.box((a+.03,yg-.015,z),(b-.03,yg+.015,z+.035),'Staal zwart')
-    k=max(1,int((b-a)/.11))
-    for i in range(1,k):x=a+(b-a)*i/k;mb.cyl((x,yg,.1),(x,yg,1.74),.007,'Staal zwart',8)
-mb.box((1.78,yg-.03,.95),(1.90,yg+.03,1.1),'Zink');mb.obj('Tuinpoort',OT)
 # ---------- hangmat tussen twee palen, 3.05 m
 A_,B2=Vector((1.40,16.62,HZ)),Vector((1.22,19.62,HZ));mb=MB();ax=(B2-A_).normalized();hh=1.55;ends=[]
 for p,s_ in ((A_,-1),(B2,1)):
@@ -465,11 +494,16 @@ def tree(i,x,y,z,rot):
     o=bpy.data.objects.new(BO[i].name,BO[i]);coll(PLC).objects.link(o);o.location=(x,y,z);o.rotation_euler=(0,0,rot);PTS.append((x,y))
 zt_=lambda n:PL_[n][1]-.05
 tree(0,10.05,19.4,zt_('Bak 2 boom'),.6);tree(1,10.15,21.45,zt_('Bak 3 grote border') if 'Bak 3 grote border' in PL_ else zt_([k for k in PL_ if k.startswith('Bak 3')][0]),2.2)
-for a,q,s_ in ((52,2.30,1.75),(40,2.28,1.6),(118,2.20,1.7),(146,2.30,1.75)):pl('wit',PC[0]+q*math.cos(math.radians(a)),PC[1]+q*math.sin(math.radians(a)),G0 if a>90 else zt_('Bak 8 siergrassen'),s_)   # hortensia-achtige heesters achter de bank
+_zaai([6])
+for i,a in enumerate(np.arange(58,236,8.5)):          # strook achter de ronde bank: hoog genoeg om boven de rugleuning uit te komen
+    for q in (RB+.30,RB+.62):
+        x,y=PC[0]+q*math.cos(math.radians(a)),PC[1]+q*math.sin(math.radians(a))
+        if not(.52<x and y<23.58) or not free(x,y,.27) or min(math.hypot(x-c,y-d) for c,d in PAAL)<.13 or pip(PH,[x],[y])[0]:continue
+        k=(('wit','gras','lav') if q<RB+.45 else ('lav','wit','gras'))[i%3];pl(k,x,y,G0 if a>78 else zt_('Bak 8 siergrassen'),dict(wit=2.25,lav=1.60,gras=1.40)[k])
 put(rm[1],PLC,.92,23.30,1.25,G0);PTS.append((.92,23.30))
 fill(P1,zt_('Bak 1 terras'),dict(roze=4,pluim=2,laag=2),500);fill(P2,zt_('Bak 2 boom'),dict(struik=2,laag=3,gras=1,fest=1),600)
 Z3=zt_('Bak 3 schutting');fill(P3,Z3,dict(hosta=3,pluim=1,laag=2),500,cond=lambda x,y:y<19.3);fill(P3,Z3,dict(lav=6,fest=1),700,cond=lambda x,y:19.3<=y<21.1 and x<9.75);fill(P3,Z3,dict(hosta=3,struik=2,laag=2),700,cond=lambda x,y:y>=20.4)
-fill(P4,zt_('Bak 4 terrashoek'),dict(lav=5,wit=1,gras=1,laag=1),700);fill(P5,zt_('Bak 5 zijgevel'),dict(hosta=2,fest=1,laag=2),900,.07)
+fill(P4,zt_('Bak 4 terrashoek'),dict(lav=5,wit=1,gras=1,laag=1),700);
 fill(P7,zt_('Bak 7 lavendel'),dict(lav=3,wit=2),500);fill(P8,zt_('Bak 8 siergrassen'),dict(gras=6),700,cond=lambda x,y:y<22.3);fill(P8,zt_('Bak 8 siergrassen'),dict(lav=3,gras=1,struik=1),700,cond=lambda x,y:y>=22.2)
 for n_ in PL_:opvul(PL_[n_][0],zt_(n_))
 HK=[(.55,22.0),(1.2,23.1),(2.4,23.58),(.55,23.58)];fill(HK,G0,dict(pluim=2,gras=2),400,.05,lambda x,y:math.hypot(x-PC[0],y-PC[1])>RB+.18)
@@ -483,7 +517,7 @@ for i,(x,y) in enumerate(BEDS):
         for b in range(9):pl((('sla','loof','prei'),('loof','sla','loof'))[i][b//3],x+.20+a*.25,y+.17+b*.232,top,1.05)
 print('PLANTEN',tel,'flagstones',nst)
 # ================= VERLICHTING
-LP=[(8.12,21.45),(6.86,20.1),(7.98,19.35),(4.42,17.62),(4.97,16.20),(2.16,13.92),(.98,11.6),(.98,8.6),(7.27,22.75)];mb=MB()
+LP=[(8.12,21.45),(6.86,20.1),(7.98,19.35),(4.42,17.62),(4.97,16.20),(2.16,13.92),(7.27,22.75)];mb=MB()
 for x,y in LP:
     z=verh(x,y);mb.box((x-.03,y-.03,z-.05),(x+.03,y+.03,z+.42),'Staal zwart');mb.box((x-.026,y-.026,z+.42),(x+.026,y+.026,z+.47),'LED');mb.box((x-.035,y-.035,z+.47),(x+.035,y+.035,z+.485),'Staal zwart')
 mb.obj('Padverlichting',OT)
@@ -502,14 +536,43 @@ for i,(x,y) in enumerate(VL):li(f'Vuurpleklamp {i}','POINT',(x,y+.11,G0+.40),2.2
 li('Vuur','POINT',(PC[0],PC[1],cz+.30),48,(1,.42,.12),.16)
 li('Woonkamer','AREA',(8,11.3,2.6),190,(1,.70,.42),2.6);li('Wandlamp','SPOT',(10.32,HY1+.14,2.18),45,(1,.68,.38),.03,(10.32,HY1+.35,0),110)
 for w_ in (WL,WR):li('Slaapkamer','AREA',((w_[0]+w_[1])/2,HY1-.50,5.5),150,(1,.60,.28),.6,((w_[0]+w_[1])/2,HY1-.8,3.5))
-li('Spot boom A','SPOT',(9.6,19.85,.22),40,(1,.70,.40),.03,(10.1,19.35,2.0),75);li('Spot boom B','SPOT',(9.75,21.2,.2),35,(1,.70,.40),.03,(10.15,21.5,2.0),75);li('Lamp schuurtje','SPOT',(S2[0]-.12,7.9,2.35),30,(1,.68,.38),.03,(S2[0]-.25,7.9,0),100);li('Lamp overkapping','AREA',(3.6,12.55,2.44),16,(1,.66,.36),.5);li('Lamp keuken','AREA',(3.9,YS+.55,2.44),18,(1,.68,.38),.5)
+li('Spot boom A','SPOT',(9.6,19.85,.22),40,(1,.70,.40),.03,(10.1,19.35,2.0),75);li('Spot boom B','SPOT',(9.75,21.2,.2),35,(1,.70,.40),.03,(10.15,21.5,2.0),75);li('Lamp schuurtje','SPOT',(xs-.12,7.9,2.35),16,(1,.68,.38),.03,(xs-.25,7.9,0),100);li('Lamp overkapping','AREA',(3.6,12.55,2.44),16,(1,.66,.36),.5);li('Lamp keuken','AREA',(3.9,YS+.55,2.44),18,(1,.68,.38),.5)
 for x,y,z,q in PEN:li('Hanglamplicht','POINT',(x,y,z-q-.05),7,(1,.62,.30),.08)
+li('Lamp gang','AREA',(1.44,7.3,2.44),9,(1,.66,.36),.4)
+for y in (8.75,10.4,12.0):li('Muurlicht','SPOT',(xi+.10,y,2.40),11,(1,.64,.34),.02,(xi+.02,y,0),80)
 for y in (10.3,12.5):li('Gevellicht','SPOT',(x1-.10,y,2.40),12,(1,.64,.34),.02,(x1-.02,y,0),80)
 
 def _md(A,B):return round(min(math.dist(a,b) for a in dens(A,.05) for b in dens(B,.05)),2)
 rc=lambda a,b,c,d:[(a,b),(c,b),(c,d),(a,d)]
 _bed=lambda i:rc(BEDS[i][0],BEDS[i][1],BEDS[i][0]+.9,BEDS[i][1]+BL)
-print('MAAT pad langs terrasbak-moestuin',_md(P4,_bed(1)),'| doorgang haag-overkapping',_md(P5,rc(*S2)),'| tafel-treden',round(tfront(ex)-ey-1.02,2),'| voor schuurdeur',_md(P3,[(9.2,23.2),(10.2,23.2)]),'| pad bak3-siergras',_md(P3,P8),'| tussen moestuinbakken',_md(_bed(0),_bed(1)),'| vuur-klimop',round(PC[0]-.4,2),'| hoogteverschil hangmat',round(HZ-G0,2),'| zitrand-vuurschaal',round(1.225-.42,2),'| rand-tafelstoel',round(min(math.dist((ex+1.02*math.cos(a),ey+1.02*math.sin(a)),(x_,tfront(x_))) for a in np.linspace(0,6.28,90) for x_ in np.linspace(TX0,TX1,120)),2),'| vuur-hangmat',round(math.dist(PC,(1.22,19.62)),2),'| hangmat',round(ax.dot(B2-A_),2))
+print('MAAT pad langs terrasbak-moestuin',_md(P4,_bed(1)),'| overdekte gang',round(xs-xi,2),'| vrij langs haardhout',round(xs-xi-.36,2),'| deur voortuin',.96,'| tafel-treden',round(tfront(ex)-ey-1.02,2),'| voor schuurdeur',_md(P3,[(9.2,23.2),(10.2,23.2)]),'| pad bak3-siergras',_md(P3,P8),'| tussen moestuinbakken',_md(_bed(0),_bed(1)),'| vuur-klimop',round(PC[0]-.4,2),'| hoogteverschil hangmat',round(HZ-G0,2),'| zitrand-vuurschaal',round(1.225-.42,2),'| rand-tafelstoel',round(min(math.dist((ex+1.02*math.cos(a),ey+1.02*math.sin(a)),(x_,tfront(x_))) for a in np.linspace(0,6.28,90) for x_ in np.linspace(TX0,TX1,120)),2),'| vuur-hangmat',round(math.dist(PC,(1.22,19.62)),2),'| hangmat',round(ax.dot(B2-A_),2))
 
 _zaai([5])
 for p in pp:put(R_.choice(PM['loof']+PM['laag']),PLC,p[0],p[1],R_.uniform(.35,.5),p[2],.05)
+
+# ================= WOONKAMER (sober ingericht, alleen voor het zicht naar buiten)
+R_.seed(91);mb=MB();n_=38;w=5.5/n_
+for i in range(n_):
+    y=7.0+R_.uniform(-1.6,0)
+    while y<HY1-.15:
+        a,b=max(7.0,y),min(HY1-.15,y+2.1)
+        if b-a>.02:wb(mb,(5.2+i*w+.001,a+.001,.004),(5.2+(i+1)*w-.001,b-.001,.016),'Ceder')
+        y+=2.1
+mb.obj('Houten vloer woonkamer',OT)
+mb=MB();yw=HY1-.15
+for q in ((5.2,yw-.01,0,SLID[0]+.01,yw,2.71),(SLID[1]-.01,yw-.01,0,10.7,yw,2.71),(SLID[0]+.01,yw-.01,SLID[3]-.01,SLID[1]-.01,yw,2.71),(5.2,7,0,5.21,yw,2.71),(10.69,7,0,10.7,yw,2.71),(5.2,7,0,10.7,7.01,2.71),(5.2,7,2.70,10.7,yw,2.71)):mb.box(q[:3],q[3:],'Wand licht')
+mb.obj('Binnenwanden',OT)
+# helder glas voor de pui: weinig spiegeling recht erdoorheen, meer onder een schuine hoek
+T_=M['Glas'].node_tree;N=T_.nodes;_o=[n for n in N if n.type=='OUTPUT_MATERIAL'][0];_t=N.new('ShaderNodeBsdfTransparent');_t.inputs[0].default_value=(.965,.98,.975,1);_g=N.new('ShaderNodeBsdfGlossy');_g.inputs['Roughness'].default_value=.01
+_l=N.new('ShaderNodeLayerWeight');_p=N.new('ShaderNodeMath');_p.operation='POWER';_p.inputs[1].default_value=4.;_a=N.new('ShaderNodeMath');_a.operation='MULTIPLY_ADD';_a.inputs[1].default_value=.75;_a.inputs[2].default_value=.035;_x=N.new('ShaderNodeMixShader')
+for a,b in ((_l.outputs['Facing'],_p.inputs[0]),(_p.outputs[0],_a.inputs[0]),(_a.outputs[0],_x.inputs[0]),(_t.outputs[0],_x.inputs[1]),(_g.outputs[0],_x.inputs[2]),(_x.outputs[0],_o.inputs['Surface'])):T_.links.new(a,b)
+mb=MB()
+for i in range(7):y=6.62-.62*i;mb.box((1.06,y-.50,-.06),(1.96,y,.035),'Terrastegel')
+mb.obj('Tegelpad voortuin',OT,bevel=.004)
+mb=MB();mb.box((6.5,9.9,.017),(9.2,12.1,.027),'Vloerkleed');mb.cyl((7.75,11.05,.36),(7.75,11.05,.39),.46,'Teak',44);mb.cyl((7.75,11.05,.03),(7.75,11.05,.36),.16,'Staal zwart',28);mb.obj('Kleed en salontafel',OT)
+mb=MB();mb.box((9.78,9.9,.10),(10.62,12.2,.30),'Bank linnen');mb.box((10.40,9.9,.30),(10.62,12.2,.80),'Bank linnen')
+for y in (9.9,12.02):mb.box((9.80,y,.30),(10.40,y+.18,.58),'Bank linnen')
+for i in range(2):mb.box((9.79,10.09+i*.97,.30),(10.40,11.05+i*.97,.46),'Bank linnen');mb.box((10.22,10.11+i*.97,.46),(10.42,11.03+i*.97,.84),'Bank linnen')
+mb.box((-.06,-.22,-.22),(.06,.22,.22),'Kussen bruin',rot=Matrix.Translation((10.14,11.72,.68))@Matrix.Rotation(math.radians(15),4,'Y'));mb.obj('Bank woonkamer',OT,bevel=.035)
+mb=MB();wb(mb,(5.24,9.6,.16),(5.66,11.6,.58),'Teak');mb.box((5.28,9.7,.02),(5.6,11.5,.16),'Staal zwart');mb.cyl((5.62,12.32,.016),(5.62,12.32,.40),.17,'Terracotta',30,.20);mb.obj('Kast en pot',OT,bevel=.004)
+put(PM['hosta'][0],PLC,5.62,12.32,1.9,.38,.05);put(PM['gras'][1],PLC,5.62,12.32,1.0,.36,.05)

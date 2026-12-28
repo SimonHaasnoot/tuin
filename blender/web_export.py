@@ -362,10 +362,13 @@ for o,parts in solids:
         if m=='Aarde':soil|=set(range(len(np.concatenate(ff)) if ff else 0,(len(np.concatenate(ff)) if ff else 0)+len(T3)))
         ff.append(a);q+=len(T3)*3
 VV=np.concatenate(vv);FF=np.concatenate(ff);bv=BVHTree.FromPolygons([tuple(x) for x in VV.tolist()],[tuple(x) for x in FF.tolist()],all_triangles=True)
+BINNEN='Binnenwanden' in bpy.data.objects   # dan kun je door de schuifpui naar binnen lopen
 X0,Y0,NX,NY=-1.0,0.0,130,300;H=np.full((NY,NX),np.nan);B=np.zeros((NY,NX),bool)
 for j in range(NY):
     for i in range(NX):
-        x,y=X0+(i+.5)*.1,Y0+(j+.5)*.1;r=bv.ray_cast(Vector((x,y,2.0)),Vector((0,0,-1)),4)
+        x,y=X0+(i+.5)*.1,Y0+(j+.5)*.1
+        if BINNEN and 7.3<x<8.8 and 12.7<y<13.2:H[j,i]=.015;continue
+        r=bv.ray_cast(Vector((x,y,2.0)),Vector((0,0,-1)),4)
         if r[0] is None:B[j,i]=True;continue
         h=r[0].z;H[j,i]=h
         if (r[2] in soil and not 6.6<y<6.9) or h>.42:   # strook onder de poort is begaanbaar
