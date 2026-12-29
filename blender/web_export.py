@@ -59,7 +59,7 @@ def islands(V,E):
 def nrm(a):return a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-9)
 def leafcol(m,t):
     a,b=LEAF[m];t=np.clip(t,0,1)[:,None];return a*(1-t)+b*t
-BLADTEX={'Boomblad','Struik','Haagblad','Haagblad rood','Hosta','Groente','Tomatenblad','Kruid grijs','Kruid donker'}
+BLADTEX={'Boomblad','Struik','Haagblad','Haagblad strak','Haagblad rood','Hosta','Groente','Tomatenblad','Kruid grijs','Kruid donker'}
 GROEN_=('Tomaatplant','Palmkoolplant','Snijbietplant','Slakrop','Aardbeiplant','Goudsbloemplant','Kersplant','Kruid ','Stokboon')   # stengels, vruchten en lange bladen blijven zoals ze zijn
 def plant(d,mesh):
     """vereenvoudigt blad/sprietjes per los onderdeel"""
