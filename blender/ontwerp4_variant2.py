@@ -529,7 +529,7 @@ for i,(x,y) in enumerate(BEDS):
 print('PLANTEN',tel,'flagstones',nst)
 # ================= VERLICHTING
 PLAN=[]                                             # (groep, x, y) voor de lichtplantekening
-LP=[p for q_ in (.05,.21,.36,.50,.63,.76,.90) for p in [_naast(-.82)[int(q_*(len(_naast(0))-1))]]]+[(.80,13.95),(1.80,16.0)];mb=MB()
+LP=[(7.27,22.80)]+[p for q_ in (.21,.36,.50,.63,.76,.90) for p in [_naast(-.82)[int(q_*(len(_naast(0))-1))]]]+[(.80,13.95),(1.80,16.0)];mb=MB()
 for x,y in LP:                                      # paddenstoellampen: kap schijnt alleen omlaag
     z=verh(x,y);mb.cyl((x,y,z-.05),(x,y,z+.44),.014,'Staal zwart',12);mb.cyl((x,y,z+.418),(x,y,z+.436),.045,'LED',18);mb.cyl((x,y,z+.436),(x,y,z+.485),.115,'Staal zwart',28,.03);PLAN.append(('route',x,y))
 mb.obj('Padverlichting',OT)
