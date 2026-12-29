@@ -59,7 +59,8 @@ def islands(V,E):
 def nrm(a):return a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-9)
 def leafcol(m,t):
     a,b=LEAF[m];t=np.clip(t,0,1)[:,None];return a*(1-t)+b*t
-BLADTEX={'Boomblad','Struik','Haagblad','Haagblad rood','Hosta','Groente'}
+BLADTEX={'Boomblad','Struik','Haagblad','Haagblad rood','Hosta','Groente','Tomatenblad','Kruid grijs','Kruid donker'}
+GROEN_=('Tomaatplant','Palmkoolplant','Snijbietplant','Slakrop','Aardbeiplant','Goudsbloemplant','Kersplant','Kruid ','Stokboon')   # stengels, vruchten en lange bladen blijven zoals ze zijn
 def plant(d,mesh):
     """vereenvoudigt blad/sprietjes per los onderdeel"""
     V,LV,TL,TM,CN,UV,T,E,names=d
@@ -76,7 +77,7 @@ def plant(d,mesh):
             else:q=X[:,[0,1,3,2]] if k==4 else None
             if q is None:continue
             tri=q[:,[0,1,2,0,2,3]];col=None
-        elif m=='Boomschors':
+        elif m=='Boomschors' or (mesh.startswith(GROEN_) and not (k==9 and m in BLADTEX)):
             tri=None
         elif k in(14,8) and m in('Siergras','Festuca','Lavendelblad','Gras','Gazon','Sedum'):
             a=(0,1,6,7,12,13) if k==14 else (0,1,4,5,6,7);w=(X[:,a[1]]-X[:,a[0]])*.25;A,B,M1,M2=X[:,a[0]]-w,X[:,a[1]]+w,X[:,a[2]],X[:,a[3]];w2=(M2-M1)*.2;M1=M1-w2;M2=M2+w2;tip=(X[:,a[4]]+X[:,a[5]])/2

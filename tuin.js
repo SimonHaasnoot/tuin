@@ -78,7 +78,7 @@ function verrijk(m,o){
 const kleur=(a,k=1)=>new THREE.Color().setRGB(a[0]*k,a[1]*k,a[2]*k);
 const NOR={brick_col:'brick_n',paver_col:'paver_n',tegel_col:'tegel_n',wood_col:'wood_n'},NS={brick_col:1.3,paver_col:1.2,tegel_col:.6,wood_col:.5};
 const VAR={Baksteen:[.6,.88,1.15],Rollaag:[.6,.88,1.15],'Klinkers waalformaat':[.7,.95,1.4],'Terrastegel beige 80x80':[.5,.92,1.04],'Dakpan antraciet':[2.2,.72,1.28],Zand:[.12,.6,1.2],'Klinkers oprit':[.5,.85,1.12],'Klinkers weg':[.5,.85,1.12],Flagstone:[2.2,.74,1.18],Aarde:[.8,.8,1.12],Bodem:[.5,.8,1.15]};
-const mats={},gloei=[],BLAD={Klimop:'klimopblad',Boomblad:'blad',Struik:'blad',Haagblad:'blad','Haagblad rood':'blad',Hosta:'blad',Groente:'blad'};
+const mats={},gloei=[],BLAD={Klimop:'klimopblad',Boomblad:'blad',Struik:'blad',Haagblad:'blad','Haagblad rood':'blad',Hosta:'blad',Groente:'blad',Tomatenblad:'blad','Kruid grijs':'blad','Kruid donker':'blad'};
 function materiaal(n,d={}){
   if(mats[n])return mats[n];
   const S=o=>new THREE.MeshStandardMaterial({side:THREE.DoubleSide,...o});let m;
@@ -205,7 +205,7 @@ const bewaar=()=>history.replaceState(null,'','#'+nu.id+(avond?'-avond':''));
 const GROEP=[['Overzicht',[['10','Overzicht'],['2','Vogelvlucht'],['5','Van boven'],['1','Achterin'],['20','Vanaf appartement']]],
   ['Terras',[['9','Terras'],['23','Parasol'],['21','Naar de straat'],['3','Vanuit de pui'],['18','Woonkamer']]],
   ['Overkapping',[['14','Overkapping'],['24','Zitbank en latten'],['26','Vanaf de bank'],['27','Keuken en steenwand'],['15','Doorgang'],['13','Langs het huis']]],
-  ['Tuin',[['12','Vuurplek'],['16','Hangmat'],['22','Moestuin'],['28','Moestuin en hok'],['25','Kraan']]],
+  ['Tuin',[['12','Vuurplek'],['16','Hangmat'],['22','Moestuin'],['28','Moestuin'],['29','Dierenhok'],['25','Kraan']]],
   ['Rondom',[['17','Poort'],['7','Schuur'],['6','Oprit'],['19','Straatkant'],['4','Voortuin']]]];
 const PLEK=GROEP.flatMap(g=>g[1]);let groep=0,hier='10';
 // bovenste woonlaag van het geplande gebouw, 100 m verderop (7 lagen van 3 m, plek geschat): bij elke versie te vergelijken, met inzoomen
