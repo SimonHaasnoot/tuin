@@ -108,7 +108,7 @@ _in=[(.5,6.75),(5.03,6.75),(5.03,HY1),(PW-.03,HY1),(PW-.03,OY0),(8.44,OY0),(8.44
 region('Ondergrond ontwerp',[dens(_in,.3),circ(PR-.02)],lambda x,y:pip(_in,x,y)&~(np.hypot(x-PC[0],y-PC[1])<PR-.02),'Aarde',lambda x,y:verh(x,y)-.07,.3)
 _uit=[(-.02,6.75),(.49,6.75),(.49,23.63),(8.44,23.63),(8.44,OY0),(-.02,OY0)];region('Haagstrook',[dens(_uit,.3)],lambda x,y:pip(_uit,x,y),'Aarde',lambda x,y:-.01,.25)
 # rand van het gazon: dezelfde ronde S als in Ontwerp 4, onderaan evenwijdig aan terrasbak en treden
-HK=(.60,13.15,1.68,16.32)                              # dierenhok met ren langs de haag
+HK=(.70,13.86,1.38,15.66)                              # dierenhok met ren langs de haag
 _li=spline([(7.17,22.95),(7.31,22.45),(7.39,21.90),(7.35,21.32),(7.21,20.78),(7.04,20.22),(6.84,19.60),(6.50,18.95),(6.00,18.38)]+[(TM+(TR+2.15)*math.cos(a),TCY+(TR+2.15)*math.sin(a)) for a in np.linspace(math.radians(126),math.pi,9)],d=.1);_li[-1]=(_li[-1][0],12.99)
 def _binnen(q_,o=.14):
     k=int(q_*(len(_li)-1));a,b=_li[max(0,k-1)],_li[min(len(_li)-1,k+1)];dx,dy=b[0]-a[0],b[1]-a[1];l=math.hypot(dx,dy);return (_li[k][0]+dy/l*o,_li[k][1]-dx/l*o)
@@ -262,44 +262,61 @@ for i,(x,y) in enumerate(BEDS):
         wb(mb,(x,y,a),(x1,y+.035,b),'Tuinhout');wb(mb,(x,y1-.035,a),(x1,y1,b),'Tuinhout');wb(mb,(x,y+.035,a),(x+.035,y1-.035,b),'Tuinhout');wb(mb,(x1-.035,y+.035,a),(x1,y1-.035,b),'Tuinhout')
     for q in ((x-.01,y-.01,x1+.01,y+.075),(x-.01,y1-.075,x1+.01,y1+.01),(x-.01,y+.075,x+.075,y1-.075),(x1-.075,y+.075,x1+.01,y1-.075)):wb(mb,(q[0],q[1],top),(q[2],q[3],top+.022),'Tuinhout')
     mb.poly([(x+.03,y+.03,top-.05),(x1-.03,y+.03,top-.05),(x1-.03,y1-.03,top-.05),(x+.03,y1-.03,top-.05)],'Aarde');mb.obj(f'Moestuinbak {i+1}',OT,bevel=.003)
-# ---------- dierenhok: hoog nachthok aan de hangmatkant, ren van gaas loopt eronder door
+# ---------- kippenhok 2,18 x 0,78 x 1,36 m: puntdak, nachthok met luikje, legnest opzij en een ren van gaas
 def _hok():
-    simple('Stro',(214,184,112),.95);simple('Hokwand',(62,66,62),.85)
-    x0,y0,x1,y1=HK;g=min(verh(x0,y0),verh(x1,y1))-.01;yn=y1-.78;mb=MB();h=1.02;H=1.20;t=.045
+    simple('Stro',(150,122,82),.95);simple('Dakleer',(50,52,56),.95)
+    x0,y0,x1,y1=HK;g=min(verh(x0,y0),verh(x1,y1))-.01;t=.042;H=.96;ym=(y0+y1)/2;yd=y0+.74;ov=.10;top=1.36;hel=(top-.03-H-.02)/(ym-y0+ov);T='Tuinhout';mb=MB()
+    zr=lambda y:g+top-.03-abs(y-ym)*hel                                           # onderkant dakplaat
+    def plaat(yz,xa,xb,m):                                                         # profiel in het vlak van de voorkant, met dikte langs X
+        A=[Vector((xb,y,z)) for y,z in yz];B=[Vector((xa,y,z)) for y,z in yz];n=len(yz);mb.poly(A,m);mb.poly(B[::-1],m)
+        for k in range(n):q=(k+1)%n;mb.poly([B[k],B[q],A[q],A[k]],m)
     for x in (x0,x1-t):
-        for y in (y0,(2*y0+yn)/3,(y0+2*yn)/3,yn,y1-t):wb(mb,(x,y,g-.03),(x+t,y+t,g+(H if x==x0 else h)),'Tuinhout')
-        for z in (g,g+.50):wb(mb,(x,y0+t,z),(x+t,yn,z+t),'Tuinhout')
-        wb(mb,(x,yn,g),(x+t,y1,g+t),'Tuinhout');wb(mb,(x,y0,g+h-t),(x+t,y1,g+h),'Tuinhout')
+        for y in (y0,yd,y1-t):wb(mb,(x,y,g-.03),(x+t,y+t,g+H),T)
+        for z in (g,g+H-t):wb(mb,(x,y0+t,z),(x+t,y1-t,z+t),T)
+        wb(mb,(x,y0+t,g+.40),(x+t,yd,g+.44),T)
     for y in (y0,y1-t):
-        for z in (g,g+h-t):wb(mb,(x0+t,y,z),(x1-t,y+t,z+t),'Tuinhout')
-    wb(mb,(x0,yn,g+.42),(x1,y1,g+.455),'Tuinhout')
-    n=7;zh=(h-.455)/n                                                      # nachthok: rabat rondom, deurtje met vensterkruis
-    for k in range(n):
-        a,b_=g+.455+k*zh+.002,g+.455+(k+1)*zh-.002
-        for q in ((x1-.02,yn+.02,x1+.004,y1-.02),(x0-.004,yn+.02,x0+.02,y1-.02),(x0+t,y1-.02,x1-t,y1+.004)):wb(mb,(q[0],q[1],a),(q[2],q[3],b_),'Hokwand')
-        for q in ((x0+t,x0+.27),(x0+.55,x1-t)) if k<5 else ((x0+t,x1-t),):wb(mb,(q[0],yn-.004,a),(q[1],yn+.02,b_),'Hokwand')
-    for a,b_,c,e in ((yn+.12,yn+.16,.50,.96),(y1-.16,y1-.12,.50,.96),(yn+.12,y1-.12,.50,.54),(yn+.12,y1-.12,.92,.96)):wb(mb,(x1+.004,a,g+c),(x1+.022,b_,g+e),'Tuinhout')
-    mb.box((x1+.022,yn+.18,g+.70),(x1+.034,yn+.20,g+.78),'Staal zwart')
-    A,B=Vector((x0+.41,yn-.80,g+.03)),Vector((x0+.41,yn+.01,g+.455));sd=Vector((.115,0,0));up=Vector((0,-.012,.02))     # loopplank
-    F=[A-sd,A+sd,B+sd,B-sd];mb.poly([p+up for p in F],'Tuinhout');mb.poly(F[::-1],'Tuinhout')
-    for k in range(1,8):p=A.lerp(B,k/8)+up;mb.cyl(p-sd,p+sd,.008,'Tuinhout',6)
-    rz=lambda x:g+H+.012-(x-x0)/(x1-x0)*(H-h);ov=.09                                                                # dak loopt af naar de tuin
-    for za,zb_,mt in ((.0,.022,'Tuinhout'),(.022,.034,'Staal zwart')):
-        q=[(x0-ov+.04,y0-ov),(x1+ov,y0-ov),(x1+ov,y1+ov-.03),(x0-ov+.04,y1+ov-.03)];lo=[Vector((x,y,rz(x)+za)) for x,y in q];hi=[Vector((x,y,rz(x)+zb_)) for x,y in q]
-        mb.poly(hi,mt);mb.poly(lo[::-1],mt)
-        for k in range(4):mb.poly([lo[k],lo[(k+1)%4],hi[(k+1)%4],hi[k]],mt)
-    mb.poly([(x0+t,y0+t,g+.028),(x1-t,y0+t,g+.028),(x1-t,y1-t,g+.028),(x0+t,y1-t,g+.028)],'Stro')
-    mb.cyl((x1-.22,y0+.26,g+.03),(x1-.22,y0+.26,g+.10),.085,'Terracotta',22,.10)
-    mb.obj('Dierenhok',OT,bevel=.002);mb=MB();rr=.0014;d_=.05                                                     # gaas
-    for x in (x0+t/2,x1-t/2):
-        for y in np.arange(y0+t,yn,d_):mb.cyl((x,y,g+t),(x,y,g+h-t),rr,'Zink',4,caps=False)
-        for z in np.arange(g+t+.02,g+h-t,d_):mb.cyl((x,y0+t,z),(x,yn,z),rr,'Zink',4,caps=False)
-        for y in np.arange(yn+t,y1-t,d_):mb.cyl((x,y,g+t),(x,y,g+.42),rr,'Zink',4,caps=False)
-        for z in np.arange(g+t+.02,g+.42,d_):mb.cyl((x,yn,z),(x,y1,z),rr,'Zink',4,caps=False)
-    for y,ht in ((y0+t/2,h-t),(y1-t/2,.42)):
-        for x in np.arange(x0+t,x1-t,d_):mb.cyl((x,y,g+t),(x,y,g+ht),rr,'Zink',4,caps=False)
-        for z in np.arange(g+t+.02,g+ht,d_):mb.cyl((x0+t,y,z),(x1-t,y,z),rr,'Zink',4,caps=False)
-    mb.obj('Gaas dierenhok',OT)
+        for z in (g,g+H-t):wb(mb,(x0+t,y,z),(x1-t,y+t,z+t),T)
+    def rabat(rx,ry,za,zb_,as_,n):                                                 # liggende planken
+        h=(zb_-za)/n
+        for k in range(n):
+            if as_=='x':wb(mb,(rx,ry[0],za+k*h+.0015),(rx+.018,ry[1],za+(k+1)*h-.0015),T)
+            else:wb(mb,(ry[0],rx,za+k*h+.0015),(ry[1],rx+.018,za+(k+1)*h-.0015),T)
+    rabat(x0-.004,(y0+.01,y1-.01),g+.02,g+H,'x',8)                                  # achterwand dicht, tegen wind en inkijk
+    rabat(y0-.004,(x0+.01,x1-.01),g+.02,g+H,'y',8);rabat(yd+.012,(x0+t,x1-t),g+.60,g+H,'y',3);wb(mb,(x0+t,yd+.012,g+.42),(x0+.20,yd+.03,g+.60),T);wb(mb,(x0+.46,yd+.012,g+.42),(x1-t,yd+.03,g+.60),T)
+    rabat(x1-.012,(y0+.004,y0+.345),g+.42,g+H,'x',5)
+    wb(mb,(x0+t,y0+t,g+.40),(x1-t,yd,g+.42),T)
+    for k in range(4):q=y0+.358+k*.092;wb(mb,(x1-.010,q,g+.455),(x1+.012,q+.089,g+H-.012),T)      # luikje van staande planken
+    for z in (.53,.85):mb.box((x1+.010,y0+.335,g+z),(x1+.016,y0+.385,g+z+.035),'Zink')
+    mb.box((x1+.012,y0+.69,g+.68),(x1+.022,y0+.75,g+.70),'Zink')
+    for xa in (x0-.004,x1-.014):                                                    # topgevel van twee planken
+        for za,zb_ in ((H,H+.13),(H+.134,top-.06)):
+            f=lambda z:min(ym-y0,(g+top-.045-z)/hel);p,q=f(g+za),f(g+zb_);plaat([(ym-p,g+za),(ym+p,g+za),(ym+q,g+zb_),(ym-q,g+zb_)],xa,xa+.018,T)
+    xa,xb=x0-.05,x1+.05                                                              # dak met dakleer en windveren
+    for sg in (-1,1):
+        e=ym+sg*(ym-y0+(ov if sg<0 else .12))
+        for lo,hi,m,ex in ((0,.014,T,0),(.014,.021,'Dakleer',.004)):
+            q=[(ym,zr(ym)+lo),(e,zr(e)+lo),(e,zr(e)+hi),(ym,zr(ym)+hi)];plaat(q if sg>0 else q[::-1],xa+.018-ex,xb-.018+ex,m)
+        for x in (xa,xb-.018):q=[(ym,zr(ym)-.055),(e,zr(e)-.055),(e,zr(e)+.030),(ym,zr(ym)+.030)];plaat(q if sg>0 else q[::-1],x,x+.018,T)
+    n0=y0-.26;nz=g+.44                                                                # legnest
+    for k in range(2):
+        wb(mb,(x0+.12,n0+.03,nz+k*.115),(x0+.138,y0,nz+k*.115+.112),T);wb(mb,(x1-.138,n0+.03,nz+k*.115),(x1-.12,y0,nz+k*.115+.112),T);wb(mb,(x0+.138,n0+.03,nz+k*.115),(x1-.138,n0+.048,nz+k*.115+.112),T)
+    wb(mb,(x0+.12,n0+.03,nz-.02),(x1-.12,y0,nz),T)
+    for x in (x0+.12,x1-.138):plaat([(n0+.03,nz+.227),(y0,nz+.227),(y0,nz+.31)],x,x+.018,T)
+    for lo,hi,m,ex in ((0,.014,T,0),(.014,.021,'Dakleer',.003)):plaat([(n0,nz+.222+lo),(y0,nz+.315+lo),(y0,nz+.315+hi),(n0,nz+.222+hi)],x0+.09-ex,x1-.09+ex,m)
+    A,B=Vector((x0+.33,yd+.72,g+.03)),Vector((x0+.33,yd+.03,g+.42));sd=Vector((.09,0,0));up=Vector((0,.012,.02))       # loopplank
+    F=[A-sd,A+sd,B+sd,B-sd];mb.poly([p+up for p in F][::-1],T);mb.poly(F,T)
+    for k in range(1,8):p=A.lerp(B,k/8)+up;mb.cyl(p-sd,p+sd,.008,T,6)
+    for q in ((y1-.014,g+t+.01),):                                                    # deurtje in de kopse kant
+        for a,b_,c,e in ((x0+t,x0+t+.04,.05,H-.05),(x1-t-.04,x1-t,.05,H-.05),(x0+t,x1-t,.05,.09),(x0+t,x1-t,H-.09,H-.05)):wb(mb,(a,q[0]+.012,g+c),(b_,q[0]+.030,g+e),T)
+        mb.box((x0+.06,y1+.016,g+.45),(x0+.12,y1+.024,g+.47),'Zink')
+    mb.poly([(x0+t,y0+t,g+.028),(x1-t,y0+t,g+.028),(x1-t,y1-t,g+.028),(x0+t,y1-t,g+.028)],'Stro');mb.obj('Kippenhok',OT,bevel=.002)
+    mb=MB();rr=.0011;d_=.034;xg=x1-t/2                                               # gaas
+    for a,b_,h in ((y0+t,yd,.40),(yd+t,y1-t,H-t)):
+        for y in np.arange(a,b_,d_):mb.cyl((xg,y,g+t),(xg,y,g+h),rr,'Zink',4,caps=False)
+        for z in np.arange(g+t,g+h,d_):mb.cyl((xg,a,z),(xg,b_,z),rr,'Zink',4,caps=False)
+    for x in np.arange(x0+t,x1-t,d_):mb.cyl((x,y1-t/2,g+t),(x,y1-t/2,g+H-t),rr,'Zink',4,caps=False)
+    for z in np.arange(g+t,g+H-t,d_):mb.cyl((x0+t,y1-t/2,z),(x1-t,y1-t/2,z),rr,'Zink',4,caps=False)
+    mb.obj('Gaas kippenhok',OT);print('HOK totaal',round(y1+.12-n0,2),'x',round(xb-xa,2),'x',round(top,2),'| tot overkapping',round(n0-12.90,2),'| tot hangmatrand',round(16.55-y1-.12,2))
 _hok()
 # ---------- houten berging 2.00 x 2.75 x 2.35 met groendak
 m,N,L,b=mat('Lichtstraatglas',(.9,.95,.95),.05)

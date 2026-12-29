@@ -205,7 +205,7 @@ const bewaar=()=>history.replaceState(null,'','#'+nu.id+(avond?'-avond':''));
 const GROEP=[['Overzicht',[['10','Overzicht'],['2','Vogelvlucht'],['5','Van boven'],['1','Achterin'],['20','Vanaf appartement']]],
   ['Terras',[['9','Terras'],['23','Parasol'],['21','Naar de straat'],['3','Vanuit de pui'],['18','Woonkamer']]],
   ['Overkapping',[['14','Overkapping'],['24','Zitbank en latten'],['26','Vanaf de bank'],['27','Keuken en steenwand'],['15','Doorgang'],['13','Langs het huis']]],
-  ['Tuin',[['12','Vuurplek'],['16','Hangmat'],['22','Moestuin'],['28','Moestuin'],['29','Dierenhok'],['25','Kraan']]],
+  ['Tuin',[['12','Vuurplek'],['16','Hangmat'],['22','Moestuin'],['28','Moestuin'],['29','Kippenhok'],['25','Kraan']]],
   ['Rondom',[['17','Poort'],['7','Schuur'],['6','Oprit'],['19','Straatkant'],['4','Voortuin']]]];
 const PLEK=GROEP.flatMap(g=>g[1]);let groep=0,hier='10';
 // bovenste woonlaag van het geplande gebouw, 100 m verderop (7 lagen van 3 m, plek geschat): bij elke versie te vergelijken, met inzoomen
