@@ -978,9 +978,6 @@ mb.obj('Binnenwanden',OT)
 T_=M['Glas'].node_tree;N=T_.nodes;_o=[n for n in N if n.type=='OUTPUT_MATERIAL'][0];_t=N.new('ShaderNodeBsdfTransparent');_t.inputs[0].default_value=(.965,.98,.975,1);_g=N.new('ShaderNodeBsdfGlossy');_g.inputs['Roughness'].default_value=.01
 _l=N.new('ShaderNodeLayerWeight');_p=N.new('ShaderNodeMath');_p.operation='POWER';_p.inputs[1].default_value=4.;_a=N.new('ShaderNodeMath');_a.operation='MULTIPLY_ADD';_a.inputs[1].default_value=.75;_a.inputs[2].default_value=.035;_x=N.new('ShaderNodeMixShader')
 for a,b in ((_l.outputs['Facing'],_p.inputs[0]),(_p.outputs[0],_a.inputs[0]),(_a.outputs[0],_x.inputs[0]),(_t.outputs[0],_x.inputs[1]),(_g.outputs[0],_x.inputs[2]),(_x.outputs[0],_o.inputs['Surface'])):T_.links.new(a,b)
-mb=MB()
-for i in range(7):y=6.62-.62*i;mb.box((1.06,y-.50,-.06),(1.96,y,.035),'Terrastegel')
-mb.obj('Tegelpad voortuin',OT,bevel=.004)
 mb=MB();mb.box((6.5,9.9,.017),(9.2,12.1,.027),'Vloerkleed');mb.cyl((7.75,11.05,.36),(7.75,11.05,.39),.46,'Teak',44);mb.cyl((7.75,11.05,.03),(7.75,11.05,.36),.16,'Staal zwart',28);mb.obj('Kleed en salontafel',OT)
 mb=MB();mb.box((9.78,9.9,.10),(10.62,12.2,.30),'Bank linnen');mb.box((10.40,9.9,.30),(10.62,12.2,.80),'Bank linnen')
 for y in (9.9,12.02):mb.box((9.80,y,.30),(10.40,y+.18,.58),'Bank linnen')
@@ -988,3 +985,106 @@ for i in range(2):mb.box((9.79,10.09+i*.97,.30),(10.40,11.05+i*.97,.46),'Bank li
 mb.box((-.06,-.22,-.22),(.06,.22,.22),'Kussen bruin',rot=Matrix.Translation((10.14,11.72,.68))@Matrix.Rotation(math.radians(15),4,'Y'));mb.obj('Bank woonkamer',OT,bevel=.035)
 mb=MB();wb(mb,(5.24,9.6,.16),(5.66,11.6,.58),'Teak');mb.box((5.28,9.7,.02),(5.6,11.5,.16),'Staal zwart');mb.cyl((5.62,12.32,.016),(5.62,12.32,.40),.17,'Terracotta',30,.20);mb.obj('Kast en pot',OT,bevel=.004)
 put(PM['hosta'][0],PLC,5.66,12.32,.95,.38,.05);put(PM['gras'][1],PLC,5.62,12.32,1.0,.36,.05)
+
+# ================= VOORTUIN: hetzelfde pad als achter, ronde cortenbakken, boompje op de hoek en een containerplek met klimop
+def _voortuin():
+    global mb
+    st_=random.getstate();random.seed(404);R_.seed(404);rv=random.Random(21)
+    FT=[(.40,.40),(8.50,.40),(8.50,.0),(9.49,.0),(9.49,.10),(10.83,.10),(10.83,2.29),(3.09,2.29),(3.09,6.77),(.40,6.77)]
+    b1=spline([(.45,.45),(3,.43),(6,.43),(8.30,.45),(8.26,.62),(7.2,.68),(5.9,.93),(4.5,.84),(3.05,1.02),(1.95,1.62),(1.36,2.65),(1.02,3.9),(.78,4.95),(.52,5.6),(.43,5.0)],True)
+    b2=spline([(3.25,2.26),(8.2,2.26),(8.0,1.86),(7.2,1.82),(5.9,2.05),(4.4,1.98),(3.45,2.10),(2.86,2.62),(2.42,3.6),(2.12,4.9),(1.95,5.8),(2.4,6.35),(3.04,6.35),(3.04,4.4),(3.05,2.6)],True)
+    CB=(9.62,.10,10.62,2.28);cb=[(CB[0],CB[1]),(CB[2],CB[1]),(CB[2],CB[3]),(CB[0],CB[3])];top=.13
+    vol=lambda x,y:pip(b1,x,y)|pip(b2,x,y)|pip(cb,x,y)
+    region('Ondergrond voortuin',[dens(FT,.3)],lambda x,y:pip(FT,x,y),'Aarde',lambda x,y:-.07,.3)
+    g_=region('Grind voor',[dens(FT),dens(b1),dens(b2),dens(cb)],lambda x,y:pip(FT,x,y)&~vol(x,y),'Grind basis',lambda x,y:.004+.006*mn.noise(Vector((x*3,y*3,1))),.2)
+    scatter(g_,'Kiezels voor',src('Kiezels voor',[pebble(i) for i in range(6)]),2300,.6,1.45,41,vis=.03,tilt=1.)
+    for n,P in (('Bak voor',b1),('Bak gevel',b2)):
+        region(n+' aarde',[P],lambda x,y,P=P:pip(P,x,y),'Aarde',lambda x,y:top-.05+.02*mn.noise(Vector((x*2,y*2,2))),.2);corten(n+' corten',P,top)
+    # platen: zelfde manier als in de achtertuin
+    La=spline([(8.99,.02),(8.99,1.1),(8.99,2.26)],d=.05);Lb=spline([(8.10,1.23),(7.3,1.24),(5.9,1.48),(4.5,1.40),(3.2,1.62),(2.28,2.35),(1.80,3.5),(1.50,4.9),(1.10,5.95),(.98,6.72)],d=.05);H0=[];Hh=[]
+    for L in (La,Lb):
+        cum=0;nx=.12;side=1
+        for a,b in zip(L,L[1:]):
+            cum+=math.dist(a,b)
+            if cum>=nx:
+                dx,dy=b[0]-a[0],b[1]-a[1];l=math.hypot(dx,dy);n_=(-dy/l,dx/l);o=side*rv.uniform(.12,.22);side*=-1;H0.append((a[0]+n_[0]*o,a[1]+n_[1]*o));nx=cum+rv.uniform(.40,.54);Hh+=[(a[0]+n_[0]*s_*.90+rv.gauss(0,.04),a[1]+n_[1]*s_*.90+rv.gauss(0,.04)) for s_ in (-1,1)]
+    Hh=[h for h in Hh if all(math.dist(h,q)>.52 for q in H0)]+[(8.7,-.45),(9.25,-.42),(8.7,2.72),(9.25,2.7),(.7,7.2),(1.3,7.2)];vo=Voronoi(np.array(H0+Hh));mb=MB();ns=0
+    for i,c in enumerate(H0):
+        reg=vo.regions[vo.point_region[i]]
+        if -1 in reg or not reg:continue
+        c=Vector(c);Q=[Vector(vo.vertices[k]) for k in reg];Q.sort(key=lambda q:math.atan2(q.y-c.y,q.x-c.x));Q=[c+(q-c)*min(1,.58/max(.01,(q-c).length)) for q in Q];D_=[]
+        for a,b in zip(Q,Q[1:]+Q[:1]):
+            k=max(1,int((b-a).length/.07));D_+=[a.lerp(b,j/k) for j in range(k)]
+        m_=len(D_);D_=[(D_[(j-1)%m_]+D_[j]*2+D_[(j+1)%m_])/4 for j in range(m_)];S=[]
+        for q in D_:
+            v_=q-c;s=c+v_*(1-.045/max(.1,v_.length))+Vector((mn.noise(Vector((q.x*9,q.y*9,1))),mn.noise(Vector((q.x*9,q.y*9,5)))))*.014
+            for _ in range(12):                                     # randen die een bak raken schuiven naar binnen
+                w=c+(s-c)*(1+.03/max(.05,(s-c).length))
+                if bool(vol(np.array([w.x]),np.array([w.y]))[0]) or not bool(pip(FT,[w.x],[w.y])[0]):s=c+(s-c)*.94
+                else:break
+            S.append(s)
+        z=.030;S3=[Vector((q.x,q.y,z)) for q in S];I3=[Vector((*(c.xy+(q-c)*.965),z+.004)) for q in S];mb.poly(I3,'Flagstone')
+        for j in range(m_):k=(j+1)%m_;mb.poly([S3[j],S3[k],I3[k],I3[j]],'Flagstone');mb.poly([S3[j]-Vector((0,0,.05)),S3[k]-Vector((0,0,.05)),S3[k],S3[j]],'Flagstone')
+        ns+=1
+    mb.obj('Flagstones voor',OT,smooth=True)
+    # beplanting: laag voor de ramen, boompje op de hoek
+    z=top-.05;TV=(1.22,1.36);tree(3,*TV,z,2.4)
+    for x,y in ((.80,.80),(.74,1.95),(1.75,.78)):pl('hort',x,y,z,.80)
+    vrij=lambda x,y:math.dist((x,y),TV)>.42
+    fill(b1,z,dict(lav=5,gras=1,wit=1,laag=1),900,cond=vrij);fill(b2,z,dict(lav=3,roze=3,fest=1,laag=2),900,m=.05,cond=lambda x,y:y<6.2)
+    for P in (b1,b2):opvul(P,z)
+    # haag: dicht aan de stoep, het stuk voor de containers vervalt want daar komt het scherm met klimop
+    for o in list(coll(G).objects):
+        if o.name.startswith('Haagplant') and o.location.x>9.45 and o.location.y<.6:bpy.data.objects.remove(o)
+    x=.35
+    while x<8.42:put(random.choice(rm if random.random()<.35 else gm),G,x,.2+random.gauss(0,.05),random.uniform(.45,.72));x+=random.uniform(.10,.17)
+    # containerplek: houten palen, gaas met klimop links, rechts en achter; open aan de kant van het pad
+    mb=MB();wb(mb,(CB[0],CB[1]+.02,-.05),(CB[2],CB[3],.022),'Terrastegel')
+    mb.obj('Vloer containers',OT);mb=MB();hp=1.32;t=.07;xa,xb,ya,yb=9.66,10.55,.12,2.20
+    for x,y in ((xa,ya),(xb,ya),(xa,yb),(xb,yb),(xb,(ya+yb)/2)):wb(mb,(x,y,-.3),(x+t,y+t,hp),'Tuinhout')
+    for a,b in (((xa+t,ya+.012,hp-.075),(xb,ya+t-.012,hp-.015)),((xa+t,yb+.012,hp-.075),(xb,yb+t-.012,hp-.015)),((xb+.012,ya+t,hp-.075),(xb+t-.012,yb,hp-.015)),((xa+t,ya+.012,.05),(xb,ya+t-.012,.11)),((xa+t,yb+.012,.05),(xb,yb+t-.012,.11)),((xb+.012,ya+t,.05),(xb+t-.012,yb,.11))):wb(mb,a,b,'Tuinhout')
+    mb.obj('Containerplek palen',OT,bevel=.004);mb=MB();rr=.0016
+    for y in (ya+t/2,yb+t/2):
+        for x in np.arange(xa+t+.04,xb,.075):mb.cyl((x,y,.11),(x,y,hp-.07),rr,'Staal zwart',4,caps=False)
+        for q in np.arange(.16,hp-.08,.075):mb.cyl((xa+t,y,q),(xb,y,q),rr,'Staal zwart',4,caps=False)
+    for y in np.arange(ya+t+.04,yb,.075):mb.cyl((xb+t/2,y,.11),(xb+t/2,y,hp-.07),rr,'Staal zwart',4,caps=False)
+    for q in np.arange(.16,hp-.08,.075):mb.cyl((xb+t/2,ya+t,q),(xb+t/2,yb,q),rr,'Staal zwart',4,caps=False)
+    mb.obj('Gaas containerplek',OT);kv=[ivy(f'Klimop scherm {i}',.9,1.34,2100,610+i,.18) for i in range(3)]
+    def paneel(i,x,y,rot,sx,sd=.62):o=bpy.data.objects.new(f'Klimop containers {i}',kv[i%3]);coll(G).objects.link(o);o.location=(x,y,0);o.rotation_euler=(0,0,rot);o.scale=(sx,sd,1)
+    paneel(0,xa+.02,ya+t/2,0,1.02);paneel(1,xa+.02,yb+t/2-.03,0,1.02,.40);paneel(2,xb+t/2,ya+.04,math.pi/2,1.16);paneel(3,xb+t/2,ya+1.08,math.pi/2,1.16)
+    # drie containers van 58 x 74 x 107 cm, handgreep aan de kant van het pad
+    simple('Kliko',(98,103,106),.55);simple('Klikodeksel groen',(52,84,56),.5);simple('Klikodeksel blauw',(48,70,104),.5);simple('Klikodeksel oranje',(176,96,40),.5);w=.58;s0=(yb-ya-t-3*w)/4;kx=9.78
+    for i,m in enumerate(('Klikodeksel groen','Klikodeksel blauw','Klikodeksel oranje')):
+        mb=MB();y=ya+t+s0+i*(w+s0);v=lambda a,b,c:Vector((kx+a,y+b,.022+c));O_=[(.10,.06),(.62,.06),(.62,w-.06),(.10,w-.06)];U=[(.02,.015),(.70,.015),(.70,w-.015),(.02,w-.015)]
+        for j in range(4):
+            k=(j+1)%4;c0,c1,c2,c3=v(*O_[j],.05),v(*O_[k],.05),v(*U[k],.95),v(*U[j],.95);bi=lambda s,t:c0.lerp(c1,s).lerp(c3.lerp(c2,s),t)
+            for a in range(4):
+                for b in range(6):mb.poly([bi(a/4,b/6),bi((a+1)/4,b/6),bi((a+1)/4,(b+1)/6),bi(a/4,(b+1)/6)],'Kliko')
+        mb.poly([v(*p,.05) for p in O_][::-1],'Kliko');mb.box(tuple(v(-.01,.0,.93)),tuple(v(.72,w,.965)),'Kliko')
+        D=[(.0,.005,.965),(.73,.005,.965),(.73,w-.005,.965),(.0,w-.005,.965)];T=[(.04,.05,1.045),(.68,.05,1.015),(.68,w-.05,1.015),(.04,w-.05,1.045)]
+        for j in range(4):k=(j+1)%4;mb.poly([v(*D[j]),v(*D[k]),v(*T[k]),v(*T[j])],m)
+        mb.poly([v(*p) for p in T],m);mb.cyl(v(-.035,.09,1.0),v(-.035,w-.09,1.0),.014,'Kliko',10)
+        for b in (.09,w-.115):mb.box(tuple(v(-.045,b,.965)),tuple(v(.02,b+.025,1.012)),'Kliko')
+        for b in (.0,w-.05):mb.cyl(v(.10,b,.10),v(.10,b+.05,.10),.10,'Kozijn rubber',22)
+        mb.obj(f'Container {i+1}',OT,bevel=.006)
+    # voordeur: staande panelen met een smal raam en een lange greep (aanname)
+    simple('Voordeur paneel',(74,82,88),.45);mb=MB();dx=(FD[1]-FD[0]-.17)/6
+    for i in range(6):
+        x=FD[0]+.085+i*dx
+        for k in range(8):
+            if i==4 and 1<=k<=6:continue
+            z0=.085+k*2.23/8;mb.box((x+.002,HY0+.176,z0),(x+dx-.002,HY0+.196,z0+2.23/8+(.0002 if k<7 else 0)),'Voordeur paneel')
+    x=FD[0]+.085+4*dx;mb.box((x+.004,HY0+.186,.085+2.23/8),(x+dx-.004,HY0+.198,.085+7*2.23/8),'Kozijn rubber');mb.cyl((FD[0]+.17,HY0+.135,.70),(FD[0]+.17,HY0+.135,1.50),.013,'Zink',12)
+    for q in (.80,1.40):mb.cyl((FD[0]+.17,HY0+.135,q),(FD[0]+.17,HY0+.18,q),.008,'Zink',8)
+    mb.obj('Voordeur paneel',OT)
+    # licht: drie padlampen, een lamp naast de voordeur en een spot onder het boompje
+    mb=MB();LV=[(8.18,1.73),(4.62,.93),(2.62,2.92)]
+    for x,y in LV:
+        q=.0;mb.cyl((x,y,q-.05),(x,y,q+.44),.014,'Staal zwart',12);mb.cyl((x,y,q+.418),(x,y,q+.436),.045,'LED',18);mb.cyl((x,y,q+.436),(x,y,q+.485),.115,'Staal zwart',28,.03)
+    mb.obj('Padverlichting voor',OT)
+    for i,(x,y) in enumerate(LV):li(f'Padlamp voor {i}','SPOT',(x,y,.41),15,W27,.04,(x,y,-2),158,blend=.35)
+    mb=MB();x=8.22;mb.box((x-.045,HY0-.10,1.90),(x+.045,HY0,2.10),'Staal zwart');mb.obj('Wandlamp voordeur',OT,bevel=.004);li('Wandlamp voordeur','SPOT',(x,HY0-.14,1.88),26,W27,.03,(x+.25,HY0-.45,0),110);li('Wandlamp voordeur omhoog','SPOT',(x,HY0-.12,2.13),6,W27,.03,(x,HY0-.10,5),70)
+    mb=MB();boomspot('Spot boompje voor',1.62,1.02,z+.16,(TV[0],TV[1],1.9),80,70);mb.obj('Boomspot voor',OT)
+    print('VOORTUIN platen',ns,'grind m2',round(sum(p.area for p in g_.data.polygons),1),'bakken m2',round(area(b1)+area(b2),1),'pad min',round(min(math.dist(a,b) for a in dens(b1,.05) for b in dens(b2,.05)),2),'vrij per container',round(s0,3))
+    random.setstate(st_)
+_voortuin()

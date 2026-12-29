@@ -284,7 +284,8 @@ wall(mb,'x',HX0,[(EY1-.5,-.4),(HY1,-.4),(HY1,EAVE),(EY1-.5,EAVE)],[],out=-1)
 # zijaanbouw met doorlopend dakvlak
 EZ=EAVE-SL*(HX0-EX0)
 wall(mb,'y',EY1,[(EX0,-.1),(HX0+.05,-.1),(HX0+.05,EAVE),(EX0,EZ)],[],out=1)
-wall(mb,'x',EX0,[(HY0,-.1),(EY1,-.1),(EY1,EZ),(HY0,EZ)],[],out=-1)
+VT=V5 and not V6 and os.environ.get('VARIANT')=='4';FZ=(3.335,5.735,.75,2.45)
+wall(mb,'x',EX0,[(HY0,-.1),(EY1,-.1),(EY1,EZ),(HY0,EZ)],[FZ] if VT else [],out=-1)
 # voorgevel (aanname: geen foto van de voorkant)
 FD=(8.45,9.53,0,2.40);FW1=(5.2,7.6,.75,2.45);FW2=(5.9,7.2,3.95,5.66);FW3=(8.7,10.0,3.95,5.66);FWT=(7.67,8.21,6.94,8.45)
 fr=[(EX0,-.1),(HX1+.0,-.1),(HX1,EAVE-.1),(RX,RZ-.05),(HX0,EAVE-.08),(EX0,EZ)]
@@ -298,6 +299,7 @@ for x in (5.62,5.42):mb.box((x,HY1-.01,.22),(x+.09,HY1+.004,.25),'Kozijn rubber'
 mb.obj('Gevel details',H)
 window('Raam boven links',H,'y',HY1,*WL,opening=1,blind=(0.08,.72));window('Raam boven rechts',H,'y',HY1,*WR,opening=0)
 window('Raam zolder',H,'y',HY1,*WT,panes=1,opening=0)
+if VT:window('Raam zijkant uitbouw',H,'x',EX0,*FZ,panes=2,out=-1)
 window('Voordeur (aanname)',H,'y',HY0,*FD,panes=1,out=-1,depth=.17,sill=False,glass='Deur antraciet')
 for n,w,o in (('Raam voor BG (aanname)',FW1,None),('Raam voor 1 (aanname)',FW2,0),('Raam voor 2 (aanname)',FW3,1),('Raam voor zolder (aanname)',FWT,0)):window(n,H,'y',HY0,*w,panes=1 if w is FWT else 2,opening=o,out=-1)
 # schuifpui: 4 delen, middelste twee schuiven
@@ -593,7 +595,7 @@ def grid(name,x0,x1,y0,y1,st,mt,zf,c=TT,hole=None,uvs=1):
     me.materials.append(M[mt]);me.shade_smooth();o=bpy.data.objects.new(name,me);coll(c).objects.link(o);return o
 inhouse=lambda x,y:(HX0-.02<x<HX1+.2 and HY0<y<HY1+.0) or (EX0<x<=HX0 and HY0<y<EY1)
 path=lambda x,y:8.55<x<9.44 and y<HY0
-tuin=grid('Tuin gras',.0,PW-.05,.0,OY0,.1,'Bodem',zt,hole=lambda x,y:inhouse(x,y) or path(x,y) or (x>SX0 and y>SY0) or interras(x,y,.05) or intrede(x,y,.05) or (ONTW and y>6.75) or (V4 and 1.0<x<2.0 and 2.4<y<6.66 and (6.62-y)%.62<.52))
+tuin=grid('Tuin gras',.0,PW-.05,.0,OY0,.1,'Bodem',zt,hole=lambda x,y:inhouse(x,y) or path(x,y) or (x>SX0 and y>SY0) or interras(x,y,.05) or intrede(x,y,.05) or (VT and (y>.40 and x>.40 or 8.5<x<9.49 or x>9.49 and y>.10)) or (ONTW and y>6.75) or (V4 and 1.0<x<2.0 and 2.4<y<6.66 and (6.62-y)%.62<.52))
 if TERRAS:
     if not ONTW:grid('Grond onder terrasrand',TX0-.3,TX1+.03,HY1,HY1+4.6,.1,'Bodem',lambda x,y:zt(x,y)-.004,hole=lambda x,y:not(interras(x,y,.3) or intrede(x,y,.3)) or interras(x,y,-.3))
     def plaat(name,x0,x1,off,z,dik,achter,voor=.02,led=True):
@@ -624,8 +626,8 @@ def klink(name,x0,x1,y0,y1,z,lengte='y',c=TT):
     mb.poly([(x,y,z) for x,y in P],'Klinkers',[uv(*p) for p in P]);return mb.obj(name,c)
 klink('Oprit klinkers',-1.35,SX0+.05,OY0+.24,PL-.035,.02);klink('Oprit streklaag haag',-1.35,SX0+.05,OY0+.104,OY0+.24,.021,'x')
 klink('Scheiding buren',-1.35,SX0+.3,PL-.035,PL+.033,.021,'x');klink('Oprit buren',-1.35,SX0+.3,PL+.033,BY1,.02,c='Omgeving')
-grid('Voorpad',8.55,9.44,-.0,HY0+.05,.25,'Klinkers oprit',lambda x,y:.02)
-mb=MB();mb.box((-1.35,OY0+.02,-.1),(SX0,OY0+.10,.024),'Beton tegel');mb.box((-1.49,OY0,-.1),(-1.35,BY1,.024),'Beton');mb.box((8.49,0,-.1),(8.55,HY0,.03),'Beton');mb.box((9.44,0,-.1),(9.50,HY0,.03),'Beton');mb.obj('Opsluitbanden',TT,bevel=.006)
+if not VT:grid('Voorpad',8.55,9.44,-.0,HY0+.05,.25,'Klinkers oprit',lambda x,y:.02)
+mb=MB();mb.box((-1.35,OY0+.02,-.1),(SX0,OY0+.10,.024),'Beton tegel');mb.box((-1.49,OY0,-.1),(-1.35,BY1,.024),'Beton');VT or (mb.box((8.49,0,-.1),(8.55,HY0,.03),'Beton'),mb.box((9.44,0,-.1),(9.50,HY0,.03),'Beton'));mb.obj('Opsluitbanden',TT,bevel=.006)
 
 # ================= SCHUUR 2.34 x 3.99 m, rabat antraciet, lessenaarsdak (hoogtes uit foto)
 C='Schuur';ZL,ZH=2.71,2.98;mb=MB();r=random.Random(11);pit=.135
@@ -881,7 +883,8 @@ if V4:cam('Camera 18 - vanuit de woonkamer',(8.35,9.35,1.55),(7.55,16.0,.95),19)
 if V4:cam('Camera 16 - hangmat',(5.1,18.9,1.6),(1.3,17.9,.25),21);cam('Camera 17 - poort naar de oprit',(6.9,19.6,1.65),(8.0,23.8,.85),22)
 if V3:_v3=V5 and os.environ.get('VARIANT') in ('3','4');cam('Camera 14 - onder de overkapping',*(((3.35,15.55,1.62),(2.72,9.0,1.02),19) if _v3 else ((3.15,14.15,1.55),(3.75,9.6,1.12),18)));cam('Camera 15 - doorgang naar de voorkant',*(((1.27,12.62,1.62),(1.0,7.2,1.02),18) if _v3 else ((1.62,14.1,1.65),(1.62,8.0,1.05),20)))
 cam('Camera 7 - schuur',(6.6,18.2,1.65),(9.0,23.3,1.25),28)
-cam('Camera 4 - langs het huis',(1.7,3.4,1.7),(5.4,20,1.0),20)
+cam('Camera 4 - voortuin',(3.9,-4.9,4.3),(5.15,2.1,.55),21) if VT else cam('Camera 4 - langs het huis',(1.7,3.4,1.7),(5.4,20,1.0),20)
+if VT:cam('Camera 30 - containers',(7.35,-1.55,1.72),(9.95,1.55,.72),24);cam('Camera 31 - van de overkapping naar voren',(1.02,6.62,1.72),(2.25,1.5,.62),18)
 ct=cam('Camera 5 - bovenaanzicht',(PW/2,PL/2,60),(PW/2,PL/2,0),50);ct.data.type='ORTHO';ct.data.ortho_scale=30;ct.rotation_euler=(0,0,0)
 sc.camera=c1
 sc.render.engine='CYCLES';cy=sc.cycles;cy.samples=128;cy.use_adaptive_sampling=True;cy.adaptive_threshold=.03;cy.use_denoising=True;cy.denoiser='OPENIMAGEDENOISE';cy.max_bounces=6;cy.diffuse_bounces=3;cy.glossy_bounces=3;cy.transmission_bounces=4;cy.transparent_max_bounces=12;cy.caustics_reflective=False;cy.caustics_refractive=False

@@ -206,7 +206,8 @@ const GROEP=[['Overzicht',[['10','Overzicht'],['2','Vogelvlucht'],['5','Van bove
   ['Terras',[['9','Terras'],['23','Parasol'],['21','Naar de straat'],['3','Vanuit de pui'],['18','Woonkamer']]],
   ['Overkapping',[['14','Overkapping'],['24','Zitbank en latten'],['26','Vanaf de bank'],['27','Keuken en steenwand'],['15','Doorgang'],['13','Langs het huis']]],
   ['Tuin',[['12','Vuurplek'],['16','Hangmat'],['22','Moestuin'],['28','Moestuin'],['29','Kippenhok'],['25','Kraan']]],
-  ['Rondom',[['17','Poort'],['7','Schuur'],['6','Oprit'],['19','Straatkant'],['4','Voortuin']]]];
+  ['Rondom',[['17','Poort'],['7','Schuur'],['6','Oprit'],['19','Straatkant']]],
+  ['Voortuin',[['4','Voortuin'],['30','Containers'],['31','Naar voren']]]];
 const PLEK=GROEP.flatMap(g=>g[1]);let groep=0,hier='10';
 // bovenste woonlaag van het geplande gebouw, 100 m verderop (7 lagen van 3 m, plek geschat): bij elke versie te vergelijken, met inzoomen
 const FLAT={n:'20',t:'Vanaf appartement',c:{pos:[-99.4,19.6,-17],dir:[.9834,-.1809,-.0122]}};
@@ -222,7 +223,7 @@ let vlucht=null,kijker=false;
 function ver(a){if(a===kijker)return;kijker=a;cam.near=a?4:.06;sleep.maxDistance=a?135:55;scene.fog.near=a?160:70;maat()}
 function naarPlek(p,direct){
   merk(p.n);
-  ver(p.n==='20');const hoog=['10','2','5','6','19','20'].includes(p.n),pos=new THREE.Vector3(...p.c.pos),dir=new THREE.Vector3(...p.c.dir).normalize();
+  ver(p.n==='20');const hoog=(['10','2','5','6','19','20','30'].includes(p.n)||p.c.pos[1]>3.5),pos=new THREE.Vector3(...p.c.pos),dir=new THREE.Vector3(...p.c.dir).normalize();
   if(p.n==='5'){pos.set(5.4,innerWidth<innerHeight?34:25,-15.5);dir.set(0,-1,-.02).normalize()}
   modus(!hoog,true);
   const doel=hoog&&dir.y<-.05?pos.clone().addScaledVector(dir,Math.min(p.n==='20'?120:40,(pos.y-.3)/-dir.y)):pos.clone().addScaledVector(dir,6);

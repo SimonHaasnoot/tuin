@@ -11,7 +11,7 @@ SRC,OUT,META=sys.argv[1:4]
 bpy.ops.wm.open_mainfile(filepath=SRC)
 sc=bpy.data.scenes.get('Dag') or bpy.context.scene
 bpy.context.window.scene=sc;bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get()
-GROUND={'Tuin gras':'W gras','Gazon':'W gazon','Gazon hoog':'W gazon','Gazon naast pad':'W gazon','Split vuurplek':'W split','Grind':'W grind','Groendak':'W sedum','Tuin buren gras':'W veld','Voortuinen buren':'W veld','Berm':'W veld','Grasveld':'W veld','Grasstrook weg':'W veld'}
+GROUND={'Tuin gras':'W gras','Gazon':'W gazon','Gazon hoog':'W gazon','Gazon naast pad':'W gazon','Split vuurplek':'W split','Grind':'W grind','Grind voor':'W grind','Groendak':'W sedum','Tuin buren gras':'W veld','Voortuinen buren':'W veld','Berm':'W veld','Grasveld':'W veld','Grasstrook weg':'W veld'}
 GS={'W gras':2.0,'W gazon':1.6,'W grind':1.0,'W split':1.0,'W sedum':1.2,'W veld':2.4}
 LEAF={}      # materiaal -> (c1,c2)
 UVX={}       # materiaal -> 2x2 uv-matrix
