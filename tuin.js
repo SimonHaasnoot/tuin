@@ -88,7 +88,7 @@ function materiaal(n,d={}){
   else if(n==='Glas boven')m=S({color:0x141c22,transparent:true,opacity:.6,roughness:.02,envMapIntensity:1.4,depthWrite:false});
   else if(n==='Vlam')m=new THREE.MeshBasicMaterial({color:kleur([2.4,.75,.12]),transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   else if(n==='Cortenstaal')m=verrijk(S({color:kleur([.107,.027,.0116]),roughness:.85}),{ruis:[7,1,1],naar:[.434,.122,.037]});
-  else if(n==='Flagstone')m=verrijk(S({vertexColors:true,roughness:.75}),{ruis:VAR[n]});
+  else if(n==='Flagstone'||n==='Steenwand')m=verrijk(S({vertexColors:true,roughness:.75}),{ruis:VAR.Flagstone});
   else if(d.leaf)m=verrijk(S({vertexColors:true,roughness:.7,color:kleur(BLAD[n]?[1.15,1.2,1.05]:[1,1.03,.92]),...(BLAD[n]?{map:T(BLAD[n]),alphaTest:.4}:{})}),{blad:1,dof:1,ruis:[1.1,.66,1.3]});
   else if(d.map){const t=d.tint||[1,1,1];m=S({map:T(d.map),normalMap:T(NOR[d.map]||d.map.replace('_diff','_n'),false),color:kleur(t),roughness:Math.max(d.rough||.8,d.map==='wood_col'?.7:.8)});m.normalScale.setScalar(NS[d.map]||.8);if(VAR[n])verrijk(m,{ruis:VAR[n]});else if(d.map==='wood_col')verrijk(m,{ruis:[1.6,.88,1.12]})}
   else{m=S({color:kleur(d.color||[.5,.5,.5]),roughness:d.rough??.6,metalness:d.metal||0});if(VAR[n])verrijk(m,{ruis:VAR[n]})}
@@ -195,13 +195,13 @@ const bewaar=()=>history.replaceState(null,'','#'+nu.id+(avond?'-avond':''));
 // ---------------------------------------------------------------- standpunten
 const GROEP=[['Overzicht',[['10','Overzicht'],['2','Vogelvlucht'],['5','Van boven'],['1','Achterin'],['20','Vanaf appartement']]],
   ['Terras',[['9','Terras'],['23','Parasol'],['21','Naar de straat'],['3','Vanuit de pui'],['18','Woonkamer']]],
-  ['Overkapping',[['14','Overkapping'],['24','Zitbank en latten'],['15','Doorgang'],['13','Langs het huis']]],
+  ['Overkapping',[['14','Overkapping'],['24','Zitbank en latten'],['26','Vanaf de bank'],['27','Keuken en steenwand'],['15','Doorgang'],['13','Langs het huis']]],
   ['Tuin',[['12','Vuurplek'],['16','Hangmat'],['22','Moestuin'],['25','Kraan']]],
   ['Rondom',[['17','Poort'],['7','Schuur'],['6','Oprit'],['19','Straatkant'],['4','Voortuin']]]];
 const PLEK=GROEP.flatMap(g=>g[1]);let groep=0,hier='10';
 // bovenste woonlaag van het geplande gebouw, 100 m verderop (7 lagen van 3 m, plek geschat): bij elke versie te vergelijken, met inzoomen
 const FLAT={n:'20',t:'Vanaf appartement',c:{pos:[-99.4,19.6,-17],dir:[.9834,-.1809,-.0122]}};
-const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id)||n==='1'&&['v4','v4b','v5','v6'].includes(nu.id)||n==='4'&&!['v3','v4','v5','v6'].includes(nu.id))return[];if(n==='20')return[FLAT];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
+const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id)||n==='1'&&/^v[4-6]/.test(nu.id)||n==='4'&&!/^v[3-6]/.test(nu.id))return[];if(n==='20')return[FLAT];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
 function maakPlekken(){
   const p=plekken(),in_=g=>p.filter(x=>GROEP[g][1].some(([n])=>n===x.n));if(!in_(groep).length)groep=0;
   $('#groepen').replaceChildren(...GROEP.flatMap(([naam],g)=>{if(!in_(g).length)return[];const b=document.createElement('button');b.textContent=naam;b.setAttribute('aria-pressed',g===groep);b.onclick=()=>{groep=g;strook(true);maakPlekken()};return b}));

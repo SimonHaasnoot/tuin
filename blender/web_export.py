@@ -1,5 +1,6 @@
 """Blender -> compacte GLB voor three.js.  gebruik: web_export.py in.blend uit.glb meta.json"""
 import time;T00=time.time()
+STEEN=('Flagstone','Steenwand')   # kleur per losse steen
 import os,time,bpy,sys,json,struct,base64,math,numpy as np
 from collections import defaultdict,deque
 from mathutils import Vector
@@ -21,7 +22,7 @@ for m in bpy.data.materials:
     mp=next((n for n in N if n.type=='MAPPING'),None);p=next((n for n in N if n.type=='BSDF_PRINCIPLED'),None)
     d={}
     if at and mx:LEAF[m.name]=(np.array(mx[0].inputs[6].default_value[:3]),np.array(mx[0].inputs[7].default_value[:3]));d['leaf']=1
-    if m.name=='Flagstone':LEAF[m.name]=(np.array(mx[0].inputs[6].default_value[:3]),np.array(mx[0].inputs[7].default_value[:3]))
+    if m.name in STEEN:LEAF[m.name]=(np.array(mx[0].inputs[6].default_value[:3]),np.array(mx[0].inputs[7].default_value[:3]))
     if mp:
         s=mp.inputs['Scale'].default_value;r=mp.inputs['Rotation'].default_value[2];c,q=math.cos(r),math.sin(r);UVX[m.name]=np.array([[c*s[0],-q*s[1]],[q*s[0],c*s[1]]])
     for n in N:
@@ -128,7 +129,7 @@ def solid(d,name):
         m=names[min(mi,len(names)-1)];t=TL[TM==mi].ravel();p=V[LV[t]];n=CN[t];uv=UV[t];col=np.ones((len(p),3))
         if name in GROUND:m2=GROUND[name];uv=p[:,:2]/GS[m2];m=m2
         elif m in UVX:uv=uv@UVX[m].T
-        if m=='Flagstone':
+        if m in STEEN:
             lab=np.zeros(len(V),int)
             for i,q in enumerate(islands(V,E)):lab[q]=i
             r=np.random.default_rng(3).random(lab.max()+1);col=leafcol(m,r[lab[LV[t]]])
@@ -154,7 +155,7 @@ def conv(o):
     d=raw(o)
     if d is None:return None
     nm=o.data.name
-    if any(n in LEAF and n!='Flagstone' for n in d[8]) and o.name not in GROUND:return plant(d,nm)
+    if any(n in LEAF and n not in STEEN for n in d[8]) and o.name not in GROUND:return plant(d,nm)
     if o.name.startswith('Dak'):
         r=roof(d)
         if r:return r
@@ -167,7 +168,7 @@ for key,obs in by.items():
         continue
     parts=conv(obs[0])
     if not parts:continue
-    nt=sum(len(p[0]) for p in parts.values())//3;leafy=any(m in LEAF and m!='Flagstone' for m in parts)
+    nt=sum(len(p[0]) for p in parts.values())//3;leafy=any(m in LEAF and m not in STEEN for m in parts)
     if len(obs)>=2 and leafy and 'Boomblad' not in parts:inst.append((key[0],parts,[np.array(o.matrix_world) for o in obs]))
     else:
         for o in obs:
@@ -195,7 +196,7 @@ def weld(m,p,n,uv,c):
     k=np.ascontiguousarray(np.concatenate(cols,1));_,fi,inv=np.unique(k.view([('',k.dtype)]*k.shape[1]).ravel(),return_index=True,return_inverse=True);inv=inv.ravel().reshape(-1,3)
     inv=inv[(inv[:,0]!=inv[:,1])&(inv[:,1]!=inv[:,2])&(inv[:,0]!=inv[:,2])]
     return p[fi],n[fi],uv[fi],c[fi],inv
-FIJN={'Terrastegel beige 80x80':.17,'Flagstone':.3,'W gazon':.2,'W gras':.28,'W grind':.2,'W split':.2,'Baksteen':.33,'Klinkers waalformaat':.5}
+FIJN={'Terrastegel beige 80x80':.17,'Flagstone':.3,'Steenvoeg':.15,'W gazon':.2,'W gras':.28,'W grind':.2,'W split':.2,'Baksteen':.33,'Klinkers waalformaat':.5}
 def grens(q,f=.7):
     """gewenste lengte van een rand, afhankelijk van de plek"""
     x,y,z=q.T;dx=np.maximum(np.maximum(-.6-x,x-10.95),0);dy=np.maximum(np.maximum(5.5-y,y-24.2),0);d=np.hypot(dx,dy)+np.maximum(z-3.2,0)*.6
@@ -228,7 +229,7 @@ def zend(m,W,ex={}):
 NOBAK={'W gaas','Vlam'};S=[]
 for m,L in static.items():
     a=[np.concatenate(z) for z in zip(*L)]
-    if (m not in LEAF or m=='Flagstone') and m not in NOBAK and not m.startswith(('Glas','Dakpan')):a=verdeel(*a,FIJN.get(m,.7))
+    if (m not in LEAF or m in STEEN) and m not in NOBAK and not m.startswith(('Glas','Dakpan')):a=verdeel(*a,FIJN.get(m,.7))
     S.append((m,weld(m,*a)))
 print(sorted([(len(w[4]),m) for m,w in S],reverse=True)[:14]);print('VAST driehoeken',sum(len(w[4]) for _,w in S),'punten',sum(len(w[0]) for _,w in S))
 # meetpunten bij planten die vaker voorkomen: 5 kleine vlakjes (boven + 4 zijkanten) op tophoogte
@@ -334,6 +335,11 @@ def bak():
             f=a[nf*3:].reshape(-1,6,3).mean(1);q=0
             for i,(s0,s1) in zip(np.flatnonzero(vs_),SL):g=f[q:q+s1-s0].reshape(-1,5,3);q+=s1-s0;Z[k][i]=g[:,0].mean(0)*.5+g[:,1:].mean((0,1))*.5
     np.savez(CACHE,H=H,V=V.astype('f4'),SH=SH,SC=SC,LH=LH,LC=LC,G=G_,SPP=SPP,**{k:W[k].astype('f4') for k in W},**{'Z'+k:Z[k].astype('f4') for k in Z})
+    st_={m:slice(o0,o0+n_) for m,o0,n_ in stuk}
+    if 'Steenvoeg' in st_ and 'Steenwand' in st_:      # voegpunten liggen deels onder een steen en zouden zwart worden: licht van de steen ernaast nemen
+        a_,b_=st_['Steenwand'],st_['Steenvoeg'];nw=N_[a_].mean(0);nw/=np.linalg.norm(nw);da=V[a_]@nw;dv=(V[b_]@nw).max();bron=np.flatnonzero((da>dv+.006)&(N_[a_]@nw>.8))+a_.start
+        doel=np.concatenate([np.arange(b_.start,b_.stop),np.flatnonzero(da<dv+.004)+a_.start]);_,ix=cKDTree(V[bron]).query(V[doel],k=8)
+        for k in W:W[k]=W[k].copy();W[k][doel]=W[k][bron[ix]].mean(1)*.82
     enc=lambda v:np.concatenate([(np.sqrt(np.clip(v/2.0,0,1))*255).round().astype('u1'),np.full((len(v),1),255,'u1')],1);out={}
     for k in W:
         for m,o0,n_ in stuk:out.setdefault(m,{})[k]=enc(W[k][o0:o0+n_]*(2.6 if m=='Boomblad' and k=='_AVOND' else 1))   # doorschijnend blad: gelijkgetrokken met de Blender-render
