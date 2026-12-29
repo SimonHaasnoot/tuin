@@ -10,10 +10,13 @@ def zon(doy,utc):
     h=math.radians((utc*60+eq+4*LON)/4-180);p=math.radians(LAT)
     E=-math.cos(d)*math.sin(h);N=math.cos(p)*math.sin(d)-math.sin(p)*math.cos(d)*math.cos(h);Z=math.sin(p)*math.sin(d)+math.cos(p)*math.cos(d)*math.cos(h)
     return Vector((N,-E,Z))
+if 'dicht' in sys.argv:
+    for o in list(bpy.data.objects):
+        if o.name.startswith(('Parasoldoek','Parasolframe')):bpy.data.objects.remove(o)
 bpy.ops.wm.open_mainfile(filepath=sys.argv[1]);sc=bpy.data.scenes['Dag'];bpy.context.window.scene=sc;bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get()
 z=-(bpy.data.objects['Zon'].matrix_world.to_3x3()@Vector((0,0,-1)));print('ZON nu in model: hoogte',round(math.degrees(math.asin(z.z)),1),'azimut',round(math.degrees(math.atan2(-z.y,z.x))%360,1))
 b=min((( (zon(d,u/12)-z).length,d,u/12+2) for d in range(100,240) for u in range(12*8,12*17)));print('ZON lijkt op dag',b[1],'om',f'{int(b[2])}:{int(b[2]%1*60):02d} zomertijd, afwijking',round(b[0],3))
-PL={'eettafel terras':(6.98,14.69,.8),'loungebank terras':(10.0,14.4,.5),'overkapping loungebank':(4.45,11.4,.6),'overkapping wandbank':(.6,11.2,.6),'moestuin':(MX,MY,.65),'hangmat':(1.3,18.1,.7),'vuurplek bank':(1.75,21.8,.3),'gazon':(5.4,19.6,-.1)}
+PL={'eettafel':(8.90,14.86,.95),'terras bij de treden':(6.6,14.6,.6),'overkapping loungebank':(4.45,11.4,.7),'overkapping wandbank':(.60,11.2,.85),'moestuin bak 1':(10.2,19.4,.68),'moestuin bak 2':(10.2,21.3,.76),'hangmat':(1.3,18.1,.65),'gazon':(5.4,19.6,.0)}
 def vrij(p,d):
     o=Vector(p)
     for _ in range(12):

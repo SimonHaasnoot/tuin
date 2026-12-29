@@ -2,14 +2,12 @@
 import bpy,sys
 from mathutils import Vector
 bpy.ops.wm.open_mainfile(filepath=sys.argv[1]);sc=bpy.data.scenes['Dag'];bpy.context.window.scene=sc
-T=float(sys.argv[2]) if len(sys.argv)>2 else 0     # bovenkant leibomen
-Y2=float(sys.argv[3]) if len(sys.argv)>3 else 0
-if T:
-    for o in bpy.data.objects:
-        if o.name.startswith('Leiboom'):o.scale=(1,1,T/2.62)
+if 'dicht' in sys.argv:                          # parasol ingeklapt
+    for o in list(bpy.data.objects):
+        if o.name.startswith(('Parasoldoek','Parasolframe')):bpy.data.objects.remove(o)
 bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get()
 Z=-.24
-PL={'vuurplek, kant straat':(1.5,21.3,Z+1.2),'vuurplek, kant oprit':(3.3,22.8,Z+1.2),'hangmat':(1.3,18.1,.65),'eettafel zittend':(6.98,14.69,1.2),'eettafel staand':(6.98,14.69,1.7),'loungebank terras':(10.0,14.4,1.05),'overkapping bank':(4.45,11.4,1.05),'gazon staand':(5.4,19.6,Z+1.7),'binnen, zitbank':(10.0,11.0,1.1)}
+PL={'vuurplek, kant straat':(1.5,21.3,Z+1.2),'vuurplek, kant oprit':(3.3,22.8,Z+1.2),'hangmat':(1.3,18.1,.65),'eettafel zittend':(8.90,14.86,1.2),'eettafel staand':(8.90,14.86,1.7),'terras bij de treden':(6.6,15.0,1.7),'wandbank':(.75,11.2,1.15),'overkapping bank':(4.45,11.4,1.05),'gazon staand':(5.4,19.6,Z+1.7),'binnen, zitbank':(10.0,11.0,1.1)}
 def vrij(o,p):
     p=Vector(p);d=(o-p).normalized();q=Vector(p)
     for _ in range(20):

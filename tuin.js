@@ -191,10 +191,10 @@ async function kies(id,start){
 const bewaar=()=>history.replaceState(null,'','#'+nu.id+(avond?'-avond':''));
 
 // ---------------------------------------------------------------- standpunten
-const PLEK=[['10','Overzicht'],['20','Vanaf appartement'],['2','Vogelvlucht'],['3','Vanuit de pui'],['18','Woonkamer'],['9','Terras'],['21','Terras naar straat'],['22','Moestuin'],['14','Overkapping'],['15','Doorgang'],['12','Vuurplek'],['16','Hangmat'],['13','Zijkant'],['4','Voortuin'],['19','Straatkant'],['7','Schuur'],['17','Poort'],['1','Achterin'],['6','Oprit'],['5','Bovenaf']];
+const PLEK=[['10','Overzicht'],['20','Vanaf appartement'],['2','Vogelvlucht'],['3','Vanuit de pui'],['18','Woonkamer'],['9','Terras'],['23','Parasol'],['21','Terras naar straat'],['22','Moestuin'],['25','Kraan'],['14','Overkapping'],['24','Zitbank en latten'],['15','Doorgang'],['12','Vuurplek'],['16','Hangmat'],['13','Zijkant'],['4','Voortuin'],['19','Straatkant'],['7','Schuur'],['17','Poort'],['1','Achterin'],['6','Oprit'],['5','Bovenaf']];
 // bovenste woonlaag van het geplande gebouw, 100 m verderop (7 lagen van 3 m, plek geschat): bij elke versie te vergelijken, met inzoomen
 const FLAT={n:'20',t:'Vanaf appartement',c:{pos:[-99.4,19.6,-17],dir:[.9834,-.1809,-.0122]}};
-const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id)||n==='4'&&!['v3','v4','v5'].includes(nu.id))return[];if(n==='20')return[FLAT];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
+const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id)||n==='4'&&!['v3','v4','v5','v6'].includes(nu.id))return[];if(n==='20')return[FLAT];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
 function maakPlekken(){$('#plekken').replaceChildren(...plekken().map(p=>{const b=document.createElement('button');b.textContent=p.t;b.onclick=()=>naarPlek(p);return b}))}
 let vlucht=null,kijker=false;
 function ver(a){if(a===kijker)return;kijker=a;cam.near=a?4:.06;sleep.maxDistance=a?135:55;scene.fog.near=a?160:70;maat()}
