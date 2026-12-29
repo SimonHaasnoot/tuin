@@ -10,7 +10,7 @@ from campar import CAM, proj, unproj      # camera opgelost uit de foto
 rng=np.random.default_rng(7); random.seed(7)
 
 # ---------------- maten uit de plattegrond (m)
-ONTW=bool(os.environ.get('ONTWERP'));V4=os.environ.get('ONTWERP')=='4';V3=V4 or os.environ.get('ONTWERP')=='3';POORT=V4 or not ONTW;V2=V3 or os.environ.get('ONTWERP')=='2'
+ONTW=bool(os.environ.get('ONTWERP'));V5=os.environ.get('ONTWERP')=='5';V4=V5 or os.environ.get('ONTWERP')=='4';V3=V4 or os.environ.get('ONTWERP')=='3';POORT=V4 or not ONTW;V2=V3 or os.environ.get('ONTWERP')=='2'
 if ONTW:os.environ['TERRAS']='1'
 PW,PL=10.85,27.30
 HX0,HX1=5.03,10.85           # hoofdhuis breedte
@@ -451,7 +451,7 @@ plank(mb,(FX-.032,23.16,.24),(FX-.014,23.26,FH-.045));mp.box((FX-.025,23.12,-.1)
 mb.obj('Schuttingplanken',S,bevel=.004);mp.obj('Betonpalen',S,bevel=.008)
 
 # ================= GAASHEK + HAAG
-G='Gaashek en haag';GX=.25;gp=[10.27,13.32,16.37,19.42,21.60,23.80];GH=1.78;HY=23.80;ox=[.25,2.60,4.95,7.30] if POORT else [.25,2.95,5.65,8.36]
+G='Gaashek en haag';GX=.25;gp=[13.10 if V5 else 10.27]+([] if V5 else [13.32])+[16.37,19.42,21.60,23.80];GH=1.78;HY=23.80;ox=[.25,2.60,4.95,7.30] if POORT else [.25,2.95,5.65,8.36]
 def hek(name,pts,ax):
     # ax='y': langs Y op X=GX;  ax='x': langs X op Y=HY
     P=lambda a,z,d=0:(GX+d,a,z) if ax=='y' else (a,HY+d,z)
@@ -467,7 +467,7 @@ def hek(name,pts,ax):
         sp.points.foreach_set('co',np.array([(*P(pts[0]+i*p+(p*1.04 if (k+i)%2 else -.04*p),.03+k*p,.030+(.003 if k%2 else -.003)),1) for k in range(nz+1)],'f').ravel())
     cu.materials.append(M['Staal zwart']);coll(G).objects.link(bpy.data.objects.new(name+' gaas',cu))
 hek('Hek straatzijde',gp,'y');hek('Hek oprit-tuin',ox,'x')
-if V4:hek('Hek straatzijde overkapping',[6.80,8.55,10.20],'y')
+if V4 and not V5:hek('Hek straatzijde overkapping',[6.80,8.55,10.20],'y')
 def poort(name,x0,x1,y,c,h=1.80,slot=1):
     # enkele spijlenpoort tussen twee palen, slot aan de x1-kant (slot=1) of x0-kant
     mb=MB();S='Staal zwart'
@@ -518,9 +518,9 @@ def ivyrow(ms,a0,a1,ax,name):
         if ax=='x':o.location=(a,HY,0)
         else:o.location=(GX,a,0);o.rotation_euler=(0,0,math.pi/2)
         a+=.9;i+=1
-XE=7.28 if POORT else 8.45;ivyrow(dicht,.25,XE,'x','Klimop oprit');ivyrow(dicht if V2 else dun,10.3,23.8,'y','Klimop straat')
-if V2:ivyrow(dicht[2:]+dicht[:2],10.75,23.75,'y','Klimop straat extra');ivyrow(dicht[3:]+dicht[:3],.7,min(XE,8.4),'x','Klimop oprit extra')
-if V4:ivyrow(dicht[1:]+dicht[:1],6.9,10.25,'y','Klimop straat voor');ivyrow(dicht[4:]+dicht[:4],7.35,10.2,'y','Klimop straat voor extra')
+XE=7.28 if POORT else 8.45;ivyrow(dicht,.25,XE,'x','Klimop oprit');ivyrow(dicht if V2 else dun,13.12 if V5 else 10.3,23.8,'y','Klimop straat')
+if V2:ivyrow(dicht[2:]+dicht[:2],13.3 if V5 else 10.75,23.75,'y','Klimop straat extra');ivyrow(dicht[3:]+dicht[:3],.7,min(XE,8.4),'x','Klimop oprit extra')
+if V4 and not V5:ivyrow(dicht[1:]+dicht[:1],6.9,10.25,'y','Klimop straat voor');ivyrow(dicht[4:]+dicht[:4],7.35,10.2,'y','Klimop straat voor extra')
 # haagplantjes: eigen takken met blad, transparant/sparrig zoals in november
 def leafmesh(verts,faces,tint,c,dirn,up,L,t):
     d=dirn.normalized();s=d.cross(up);s=s.normalized() if s.length>1e-4 else d.orthogonal().normalized();n=s.cross(d)
@@ -549,13 +549,13 @@ def hedgeplant(name,h,mt,seed,nl):
 gm=[hedgeplant(f'Haagplant {i}',.95,'Haagblad',i,2) for i in range(7)];rm=[hedgeplant(f'Haagplant rood {i}',.6,'Haagblad rood',50+i,3) for i in range(4)]
 def put(me,c,x,y,s,z=0,tilt=.12,sx=1):
     o=bpy.data.objects.new(me.name,me);coll(c).objects.link(o);o.location=(x,y,z);o.rotation_euler=(random.gauss(0,tilt),random.gauss(0,tilt),random.uniform(0,6.28));o.scale=(s*sx,s*sx,s);return o
-y=10.35
+y=13.3 if V5 else 10.35
 while y<OY0:
     put(random.choice(gm),G,GX-.02+random.gauss(0,.07),y,random.uniform(.4,.8))
     if random.random()<.08:put(random.choice(rm),G,GX+.05,y,random.uniform(.6,1.1))
     y+=random.uniform(.35,.6)
 y=.2
-while y<10.2:put(random.choice(rm if random.random()<.75 else gm),G,.2+random.gauss(0,.05),y,random.uniform(.6,1.));y+=random.uniform(.2,.32)*(.4 if V2 else 1)
+while y<(6.55 if V5 else 10.2):put(random.choice(rm if random.random()<.75 else gm),G,.2+random.gauss(0,.05),y,random.uniform(.6,1.));y+=random.uniform(.2,.32)*(.4 if V2 else 1)
 x=.3
 while x<PW-.05:
     if not 8.50<x<9.49:put(random.choice(rm if random.random()<.75 else gm),G,x,.2+random.gauss(0,.05),random.uniform(.6,1.))
@@ -776,7 +776,7 @@ DENS=float(os.environ.get('GRAS','420'))
 scatter(tuin,'Gras',CG,DENS,.6,1.15,1,(1.6,.3,.62,.35));scatter(tuin,'Gras pollen hoog',CH,55,.5,1.2,2,(2.0,.46,.60,0.04));scatter(tuin,'Onkruid',CW,5.0,1.1,2.2,3,(.9,.45,.62,0.05));scatter(tuin,'Paardenbloemen',CD,1.3,.8,1.2,4,(.7,.42,.6,0.1))
 scatter(buurt,'Gras buren',CG,70,1,1.6,1)
 
-if ONTW:exec(compile(open(os.path.join(HERE,'ontwerp3.py' if V4 else 'ontwerp2.py' if V3 else 'ontwerp1.py')).read(),'ontwerp','exec'))
+if ONTW:exec(compile(open(os.path.join(HERE,'ontwerp4.py' if V5 else 'ontwerp3.py' if V4 else 'ontwerp2.py' if V3 else 'ontwerp1.py')).read(),'ontwerp','exec'))
 # ================= OMGEVING (sfeer, geen exacte maten)
 O='Omgeving'
 grid('Berm',-1.6,0,-12.15,39.85,.4,'Bodem',lambda x,y:-.02+zt(x,y),hole=lambda x,y:23.85<y<30.4);grid('Ondergrond',-1.6,0,23,31,.4,'Bodem',lambda x,y:-.12,O);grid('Inrit',-2.6,-1.45,23.2,31,.5,'Klinkers oprit',lambda x,y:.005);bm_=bpy.data.objects['Berm'];scatter(bm_,'Gras berm',CG,120,.5,1.,8)
@@ -870,7 +870,8 @@ cam('Camera 3 - vanuit de pui',(8.0,13.4,1.7),(5.2,24.5,.9),20)
 cam('Camera 8 - terras zoals schets',(6.7,22.6,4.4),(7.3,14.6,.1),28)
 cam('Camera 9 - terras ooghoogte',(3.3,20.2,1.65),(7.4,14.7,.35),24)
 if ONTW:
-    cam('Camera 10 - overzicht zoals ontwerpbeeld',(5.0,25.3,5.1),(5.45,16.4,.1),17);cam('Camera 11 - vanaf het terras',(8.2,13.5,1.7),(4.3,20.5,.1),20);cam('Camera 12 - bij het vuur',*(((4.95,18.95,1.62),(2.15,22.1,.55),21) if V4 else ((4.6,23.0,1.55),(6.0,15.0,.5),20)));cam('Camera 13 - pad langs het huis',*(((3.95,17.4,1.65),(3.45,11.0,1.1),22) if V3 else ((4.15,17.6,1.65),(2.75,10.5,.85),22) if V2 else ((4.35,17.0,1.6),(2.9,9.5,.7),22)))
+    cam('Camera 10 - overzicht zoals ontwerpbeeld',*(((5.55,25.4,5.9),(5.15,16.9,0),18) if V5 else ((5.0,25.3,5.1),(5.45,16.4,.1),17)));cam('Camera 11 - vanaf het terras',(8.2,13.5,1.7),(4.3,20.5,.1),20);cam('Camera 12 - bij het vuur',*(((5.35,19.25,1.62),(2.55,21.9,.62),21) if V5 else ((4.95,18.95,1.62),(2.15,22.1,.55),21) if V4 else ((4.6,23.0,1.55),(6.0,15.0,.5),20)));cam('Camera 13 - pad langs het huis',*(((3.95,17.4,1.65),(3.45,11.0,1.1),22) if V3 else ((4.15,17.6,1.65),(2.75,10.5,.85),22) if V2 else ((4.35,17.0,1.6),(2.9,9.5,.7),22)))
+if V5:cam('Camera 19 - vanaf de straat',(-4.6,3.4,1.7),(1.1,10.2,1.25),24)
 if V4:cam('Camera 18 - vanuit de woonkamer',(8.35,9.35,1.55),(7.55,16.0,.95),19)
 if V4:cam('Camera 16 - hangmat',(5.1,18.9,1.6),(1.3,17.9,.25),21);cam('Camera 17 - poort naar de oprit',(6.9,19.6,1.65),(8.0,23.8,.85),22)
 if V3:cam('Camera 14 - onder de overkapping',(3.15,14.15,1.55),(3.75,9.6,1.12),18);cam('Camera 15 - doorgang naar de voorkant',(1.62,14.1,1.65),(1.62,8.0,1.05),20)
@@ -887,6 +888,11 @@ if ONTW:
     n2=w2.node_tree;m2=next(n for n in n2.nodes if n.type=='MIX');m2.inputs[7].default_value=(.62,.66,1.0,1);next(n for n in n2.nodes if n.type=='TEX_ENVIRONMENT').image=img(A+'/sky_avond.hdr');next(n for n in n2.nodes if n.type=='BACKGROUND').inputs[1].default_value=.17
     s2.collection.children.unlink(cols['Daglicht']);sc.collection.children.unlink(cols['Avondlicht']);s2.view_settings.exposure=1.7
     for sc_ in (sc,s2):sc_.camera=next(o for o in bpy.data.objects if o.name.startswith('Camera 10'))
+if V5:
+    sc['avond']=0.;s2['avond']=1.
+    for n_ in ('LED','Lampglas'):          # lampen branden alleen in de avondscene
+        m=M[n_];m.name=n_+' avond';i_=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Emission Strength'];m['emit']=float(i_.default_value)
+        d_=i_.driver_add('default_value').driver;d_.type='SCRIPTED';x_=d_.variables.new();x_.name='av';x_.type='CONTEXT_PROP';x_.targets[0].context_property='ACTIVE_SCENE';x_.targets[0].data_path='["avond"]';d_.expression='av*%g'%m['emit']
 bpy.context.preferences.filepaths.save_version=0   # geen reservekopieen
 if os.environ.get('PACK'):
     bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=OUT,compress=True)

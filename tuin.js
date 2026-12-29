@@ -94,7 +94,7 @@ function materiaal(n,d={}){
   else{m=S({color:kleur(d.color||[.5,.5,.5]),roughness:d.rough??.6,metalness:d.metal||0});if(VAR[n])verrijk(m,{ruis:VAR[n]})}
   if(!m.isMeshBasicMaterial&&!m.transparent&&n!=='gras-spriet'){if(!Object.hasOwn(m,'onBeforeCompile'))verrijk(m,{});m.defines={...m.defines,BAK:''}}
   if(n==='gras-spriet')m.defines={...m.defines,BAK:''};
-  if(d.emit){m.emissive=kleur(d.emit);gloei.push(m)}
+  if(d.emit){m.emissive=kleur(d.emit);m.userData.nacht=!!d.nacht;gloei.push(m)}
   m.name=n;return mats[n]=m;
 }
 
@@ -173,7 +173,7 @@ async function laadVersie(id){
 async function zetLicht(){
   const w=avond?'avond':'dag',l=await haalLucht(w);if(w!==(avond?'avond':'dag'))return;
   scene.environment=l.env;scene.background=l.b;scene.backgroundIntensity=avond?.4:2;scene.environmentIntensity=1;uAvond.value=avond?1:0;
-  rend.toneMappingExposure=avond?3.6:1.55;scene.fog.color.set(avond?0x232a3a:0xb4c3d2);zon.visible=!avond;for(const m of gloei)m.emissiveIntensity=avond?1.2:.5;
+  rend.toneMappingExposure=avond?3.6:1.55;scene.fog.color.set(avond?0x232a3a:0xb4c3d2);zon.visible=!avond;for(const m of gloei)m.emissiveIntensity=avond?1.2:m.userData.nacht?0:.5;
   if(gloed)gloed.enabled=avond;rend.shadowMap.needsUpdate=true;vies();
 }
 async function kies(id,start){
@@ -191,12 +191,12 @@ async function kies(id,start){
 const bewaar=()=>history.replaceState(null,'','#'+nu.id+(avond?'-avond':''));
 
 // ---------------------------------------------------------------- standpunten
-const PLEK=[['10','Overzicht'],['2','Vogelvlucht'],['3','Vanuit de pui'],['18','Woonkamer'],['9','Terras'],['14','Overkapping'],['15','Doorgang'],['12','Vuurplek'],['16','Hangmat'],['13','Zijkant'],['4','Voortuin'],['7','Schuur'],['17','Poort'],['1','Achterin'],['6','Oprit'],['5','Bovenaf']];
-const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id)||n==='4'&&nu.id!=='v3')return[];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
+const PLEK=[['10','Overzicht'],['2','Vogelvlucht'],['3','Vanuit de pui'],['18','Woonkamer'],['9','Terras'],['14','Overkapping'],['15','Doorgang'],['12','Vuurplek'],['16','Hangmat'],['13','Zijkant'],['4','Voortuin'],['19','Straatkant'],['7','Schuur'],['17','Poort'],['1','Achterin'],['6','Oprit'],['5','Bovenaf']];
+const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id)||n==='4'&&!['v3','v4'].includes(nu.id))return[];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
 function maakPlekken(){$('#plekken').replaceChildren(...plekken().map(p=>{const b=document.createElement('button');b.textContent=p.t;b.onclick=()=>naarPlek(p);return b}))}
 let vlucht=null;
 function naarPlek(p,direct){
-  const hoog=['10','2','5','6'].includes(p.n),pos=new THREE.Vector3(...p.c.pos),dir=new THREE.Vector3(...p.c.dir).normalize();
+  const hoog=['10','2','5','6','19'].includes(p.n),pos=new THREE.Vector3(...p.c.pos),dir=new THREE.Vector3(...p.c.dir).normalize();
   if(p.n==='5'){pos.set(5.4,innerWidth<innerHeight?34:25,-15.5);dir.set(0,-1,-.02).normalize()}
   modus(!hoog,true);
   const doel=hoog&&dir.y<-.05?pos.clone().addScaledVector(dir,Math.min(40,(pos.y-.3)/-dir.y)):pos.clone().addScaledVector(dir,6);

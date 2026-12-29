@@ -34,6 +34,7 @@ for m in bpy.data.materials:
         i=p.inputs;d['rough']=round(i['Roughness'].default_value,3);d['metal']=round(i['Metallic'].default_value,3)
         if 'map' not in d and not d.get('leaf'):d['color']=[round(x,4) for x in i['Base Color'].default_value[:3]]
         if i['Emission Strength'].default_value>0 and max(i['Emission Color'].default_value[:3])>0:d['emit']=[round(x*i['Emission Strength'].default_value,3) for x in i['Emission Color'].default_value[:3]]
+    if 'emit' in m and p:d['emit']=[round(x*m['emit'],3) for x in p.inputs['Emission Color'].default_value[:3]];d['nacht']=1   # brandt alleen 's avonds
     MATS[m.name]=d
 
 def raw(o):
@@ -167,7 +168,7 @@ for key,obs in by.items():
     parts=conv(obs[0])
     if not parts:continue
     nt=sum(len(p[0]) for p in parts.values())//3;leafy=any(m in LEAF and m!='Flagstone' for m in parts)
-    if len(obs)>=2 and leafy:inst.append((key[0],parts,[np.array(o.matrix_world) for o in obs]))
+    if len(obs)>=2 and leafy and 'Boomblad' not in parts:inst.append((key[0],parts,[np.array(o.matrix_world) for o in obs]))
     else:
         for o in obs:
             M_=np.array(o.matrix_world);R=M_[:3,:3];Ni=np.linalg.inv(R).T;fl=np.linalg.det(R)<0
@@ -259,7 +260,14 @@ def bak():
         if m in NOBAK:continue
         q=bpy.data.materials.get(m)
         if m.startswith('W ') or q is None:q=mt_('bak '+m,dict(grind=(.2,.2,.21,1),split=(.44,.36,.26,1),sedum=(.12,.13,.04,1)).get(m[2:],(.075,.14,.025,1)))
-        ms.append(q);vs.append(p);fs.append(inv+off);ns.append(n);mi.append(np.full(len(inv),len(ms)-1));mv.append(np.full(len(p),zlib.crc32(m.encode())));stuk.append((m,off,len(p)));off+=len(p)
+        if m=='Boomblad':   # blad is in het echt open (doorzichtige randen in de textuur) en laat licht door: anders blijft een kroon van onderaf donker
+            q=bpy.data.materials.new('bak Boomblad')
+            if q.node_tree is None:q.use_nodes=True
+            N,L=q.node_tree.nodes,q.node_tree.links;N.clear();o_=N.new('ShaderNodeOutputMaterial');d=N.new('ShaderNodeBsdfDiffuse');t=N.new('ShaderNodeBsdfTranslucent');tr=N.new('ShaderNodeBsdfTransparent');x=N.new('ShaderNodeMixShader');y=N.new('ShaderNodeMixShader')
+            for z in(d,t):z.inputs[0].default_value=(.25,.4,.12,1)
+            x.inputs[0].default_value=.5;y.inputs[0].default_value=.55
+            for a_,b_ in((d.outputs[0],x.inputs[1]),(t.outputs[0],x.inputs[2]),(x.outputs[0],y.inputs[1]),(tr.outputs[0],y.inputs[2]),(y.outputs[0],o_.inputs[0])):L.new(a_,b_)
+        ms.append(q);vs.append(p);fs.append(inv+off);ns.append(n);mi.append(np.full(len(inv),len(ms)-1));mv.append(np.full(len(p),zlib.crc32((m+('2' if m=='Boomblad' else '')).encode())));stuk.append((m,off,len(p)));off+=len(p)
     V=np.concatenate(vs);F=np.concatenate(fs);N_=np.concatenate(ns);MI=np.concatenate(mi);n0=len(V)
     H=hsh(np.concatenate([np.round(V*500),np.round(N_*20),np.concatenate(mv)[:,None]],1))
     SC=np.array([M_[:3,3]+M_[:3,2]*.2 for _,_,Ms in inst for M_ in Ms]).reshape(-1,3);SH=hsh(np.array([[zlib.crc32(n.encode()),*np.round(M_[:3,:4]*200).ravel()] for n,_,Ms in inst for M_ in Ms]).reshape(-1,13))
@@ -328,7 +336,7 @@ def bak():
     np.savez(CACHE,H=H,V=V.astype('f4'),SH=SH,SC=SC,LH=LH,LC=LC,G=G_,SPP=SPP,**{k:W[k].astype('f4') for k in W},**{'Z'+k:Z[k].astype('f4') for k in Z})
     enc=lambda v:np.concatenate([(np.sqrt(np.clip(v/2.0,0,1))*255).round().astype('u1'),np.full((len(v),1),255,'u1')],1);out={}
     for k in W:
-        for m,o0,n_ in stuk:out.setdefault(m,{})[k]=enc(W[k][o0:o0+n_])
+        for m,o0,n_ in stuk:out.setdefault(m,{})[k]=enc(W[k][o0:o0+n_]*(2.6 if m=='Boomblad' and k=='_AVOND' else 1))   # doorschijnend blad: gelijkgetrokken met de Blender-render
     return out,({k:enc(Z[k])[:,:3] for k in Z} if len(SH) else {})
 t0=time.time();print('TIJD lezen',round(t0-T00,1));BAK,PR=bak();print('BAKKEN s',round(time.time()-t0,1))
 st=0;rep=[];INST=[]
