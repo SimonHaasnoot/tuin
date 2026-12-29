@@ -406,6 +406,7 @@ cams=[]
 for o in bpy.data.objects:
     if o.type=='CAMERA':
         l=o.matrix_world.translation;d=o.matrix_world.to_quaternion()@Vector((0,0,-1));cams.append(dict(name=o.name,pos=[round(l.x,3),round(l.z,3),round(-l.y,3)],dir=[round(d.x,4),round(d.z,4),round(-d.y,4)],lens=o.data.lens))
-json.dump(dict(walk=dict(x0=X0,y0=Y0,nx=NX,ny=NY,cell=.1,data=base64.b64encode(G.tobytes()).decode()),cams=cams,inst=INST,trees=trees,mats={m:MATS.get(m,{}) for m in mid}),open(META,'w'),separators=(',',':'))
+GL=os.path.join(os.path.dirname(CACHE),'gloed_'+os.path.basename(META));GL=dict(gloed=json.load(open(GL))) if os.path.exists(GL) else {}   # smalle lichtstroken: te fijn voor licht per punt
+json.dump(dict(**GL,walk=dict(x0=X0,y0=Y0,nx=NX,ny=NY,cell=.1,data=base64.b64encode(G.tobytes()).decode()),cams=cams,inst=INST,trees=trees,mats={m:MATS.get(m,{}) for m in mid}),open(META,'w'),separators=(',',':'))
 
 print('TIJD klaar',round(time.time()-T00,1))

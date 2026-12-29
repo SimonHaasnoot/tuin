@@ -147,6 +147,14 @@ function bomen(lijst){
 // ---------------------------------------------------------------- versies laden
 const lader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const versies=await (await fetch('versies.json'+V)).json(),klaar=new Map();
+// gloed van verborgen ledstrips: strook over de grond die de ondergrond oplicht (kleur eronder x (1 + licht)), sterk bij de rand en uitdovend
+function ledgloed(lijnen){
+  const P=[],K=[],I=[],D=[[.012,.050,9],[.05,.048,7],[.11,.046,3.6],[.20,.044,1.3],[.34,.042,0]];
+  for(const L of lijnen){const b=P.length/3;L.forEach(([x,y,z,nx,ny],i)=>{for(const [d,h,s] of D){P.push(x+nx*d,z+h,-(y+ny*d));const e=i===0||i===L.length-1?0:s;K.push(e,e*.66,e*.36)}
+    if(i)for(let k=0;k<D.length-1;k++){const p=b+(i-1)*D.length+k,q=p+D.length;I.push(p,q,p+1,p+1,q,q+1)}})}
+  const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(K,3));g.setIndex(I);
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false,blending:THREE.CustomBlending,blendSrc:THREE.DstColorFactor,blendDst:THREE.OneFactor}));m.renderOrder=5;m.name='ledgloed';return m;
+}
 let comp=null,gloed=null,nu=null,avond=false,lopen=false,verzoek=0;
 async function haal(url,voort){
   const r=await fetch(url);if(!r.ok)throw Error(r.status);const tot=+r.headers.get('content-length')||5e6,l=r.body.getReader(),d=[];let n=0;
@@ -168,6 +176,7 @@ async function laadVersie(id){
     if(GRAS[n])extra.push([o,n])});
   for(const [o,n] of extra){const x=gras(o,n);if(x)g.add(x)}
   g.add(bomen(meta.trees));
+  if(meta.gloed){const m=ledgloed(meta.gloed);m.userData.geenAO=true;g.add(m)}
   const b=atob(meta.walk.data),kaart=new Uint8Array(b.length);for(let i=0;i<b.length;i++)kaart[i]=b.charCodeAt(i);
   meta.walk.kaart=kaart;voortgang(1);
   const v={id,g,meta};klaar.set(id,v);return v;
@@ -176,7 +185,7 @@ async function zetLicht(){
   const w=avond?'avond':'dag',l=await haalLucht(w);if(w!==(avond?'avond':'dag'))return;
   scene.environment=l.env;scene.background=l.b;scene.backgroundIntensity=avond?.4:2;scene.environmentIntensity=1;uAvond.value=avond?1:0;
   rend.toneMappingExposure=avond?3.6:1.55;scene.fog.color.set(avond?0x232a3a:0xb4c3d2);zon.visible=!avond;for(const m of gloei)m.emissiveIntensity=avond?1.2:m.userData.nacht?0:.5;
-  if(gloed)gloed.enabled=avond;rend.shadowMap.needsUpdate=true;vies();
+  if(gloed)gloed.enabled=avond;for(const m of scene.getObjectsByProperty('name','ledgloed'))m.visible=avond;rend.shadowMap.needsUpdate=true;vies();
 }
 async function kies(id,start){
   const mijn=++verzoek;let v;

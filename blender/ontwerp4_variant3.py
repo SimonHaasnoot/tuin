@@ -655,23 +655,24 @@ mb.obj('Boomspots',OT)
 for i,p in enumerate(SNOER[1::3]):li(f'Snoerlicht {i}','POINT',tuple(p-Vector((0,0,.14))),4.5,(1,.62,.30),.04)
 for x,y in PAAL:PLAN.append(('zit',x,y))
 # --- ledstrip onder langs de cortenstalen bloembakken: alleen waar je hem ziet, niet langs schutting, haag of gevel
-STRIPS=[];nstrip=0;BK={k:v for k,v in PL_.items()}
+STRIPS=[];GLOED=[];nstrip=0;STRIPW=.40;BK={**PL_,'Keerrand hangmat':(PH,HZ+.035)}
 def _grond(x,y):return TZ if pip(terP,x,y) else HZ if pip(PH,x,y) else verh(x,y)
 mb=MB()
 for nm,(P,top) in BK.items():
     Q=dens(P,.06);Q=Q+[Q[0]];run=[]
     def klaar():
         global nstrip
-        if len(run)>=5:
-            STRIPS.append([(round(p[0],3),round(p[1],3)) for p in run]);d_=.13
-            for u,w in zip(run,run[1:]):
-                l=math.dist(u[:2],w[:2]);n_=(u[3],u[4]);z=u[2]+.045;z2=w[2]+.045;A,B=Vector((u[0]-n_[0]*.004,u[1]-n_[1]*.004,0)),Vector((w[0]-w[3]*.004,w[1]-w[4]*.004,0));Na,Nb=Vector((*n_,0)),Vector((w[3],w[4],0))
-                for mt,h0,h1,dd in (('Staal zwart',.010,.022,.020),('LED',0,.010,.016)):
-                    p=[A+Vector((0,0,z+h0)),B+Vector((0,0,z2+h0)),B+Nb*dd+Vector((0,0,z2+h0)),A+Na*dd+Vector((0,0,z+h0))];q=[v+Vector((0,0,h1-h0)) for v in p]
-                    for F in ([p[3],p[2],q[2],q[3]],[q[0],q[3],q[2],q[1]],[p[0],p[1],p[2],p[3]]):
-                        nn_=(F[1]-F[0]).cross(F[2]-F[0]);doel=(Na if F[0]==p[3] and F[2]==q[2] else Vector((0,0,1)) if F[0]==q[0] else Vector((0,0,-1)));mb.poly(F if nn_.dot(doel)>0 else F[::-1],mt)
+        if sum(math.dist(u_[:2],w_[:2]) for u_,w_ in zip(run,run[1:]))>=.8:
+            GLOED.append([[round(q_,3) for q_ in p] for k_,p in enumerate(run) if k_%3==0 or k_==len(run)-1])
+            STRIPS.append([(round(p[0],3),round(p[1],3)) for p in run]);d_=0
+            for u,w in zip(run,run[1:]):       # omgezette cortenrand van 24 mm met de led eronder, schijnt omlaag: van boven zie je alleen de gloed
+                l=math.dist(u[:2],w[:2]);Na,Nb=Vector((u[3],u[4],0)),Vector((w[3],w[4],0));A,B=Vector((u[0],u[1],u[2]+.060)),Vector((w[0],w[1],w[2]+.060));Z=Vector((0,0,1))
+                def vl(a0,h0,a1,h1,mt,naar):
+                    F=[A+Na*a0+Z*h0,B+Nb*a0+Z*h0,B+Nb*a1+Z*h1,A+Na*a1+Z*h1];nn_=(F[1]-F[0]).cross(F[2]-F[0]);mb.poly(F if nn_.dot(naar)>0 else F[::-1],mt)
+                vl(.004,.003,.024,.000,'Corten',Z);vl(.024,.000,.024,-.020,'Corten',Na);vl(.024,-.020,.0215,-.020,'Corten',-Z);vl(.0215,-.020,.0215,-.003,'Corten',-Na);vl(.0215,-.006,.006,-.006,'LED',-Z)
                 d_+=l
-                if d_>=.26:d_=0;nstrip+=1;li(f'Strip {nstrip}','POINT',(u[0]+n_[0]*.075,u[1]+n_[1]*.075,z+.012),.40,W27,.03)
+                if d_>=.26:
+                    c=(A+B)/2+(Na+Nb)*.5*.014+Z*(-.022);nstrip+=1;li(f'Strip {nstrip}','AREA',tuple(c),STRIPW,W27,d_,tuple(c+(Na+Nb)*.5*.55-Z),sy=.012);bpy.data.objects[f'Strip {nstrip}'].rotation_euler=Matrix((( (B-A).normalized() ),((Na*.55-Z).normalized().cross((B-A).normalized())*-1),(-(Na*.55-Z).normalized()))).transposed().to_euler();d_=0
         run.clear()
     for u,w in zip(Q,Q[1:]):
         l=math.dist(u,w)
@@ -679,12 +680,12 @@ for nm,(P,top) in BK.items():
         n_=(-(w[1]-u[1])/l,(w[0]-u[0])/l)
         if pip(P,u[0]+n_[0]*.03,u[1]+n_[1]*.03):n_=(-n_[0],-n_[1])
         x,y=u[0]+n_[0]*.09,u[1]+n_[1]*.09;g=_grond(x,y)
-        ok=.62<x<10.62 and y>HY1+.03 and y<23.45 and top-g>.075 and not pip(trP,x,y) and math.hypot(x-PC[0],y-PC[1])>RB+.12 and not any(pip(v[0],x,y) for k,v in BK.items() if k!=nm) and not any(bx-.1<x<bx+1 and by-.1<y<by+1 for bx,by in BEDS)
+        ok=.62<x<10.62 and y>HY1+.03 and y<23.45 and top-g>.075 and not pip(trP,x,y) and math.hypot(x-PC[0],y-PC[1])>RB+.12 and not any(pip(v[0],x,y) for k,v in PL_.items() if k!=nm) and not any(bx-.1<x<bx+1 and by-.1<y<by+1 for bx,by in BEDS)
         if ok:run.append((u[0],u[1],g,n_[0],n_[1]))
         else:klaar()
     klaar()
 mb.obj('Ledstrip bloembakken',OT);print('STRIP',[(len(s),round(sum(math.dist(a,b) for a,b in zip(s,s[1:])),1)) for s in STRIPS],'totaal',round(sum(math.dist(a,b) for s in STRIPS for a,b in zip(s,s[1:])),1),'m,',nstrip,'lichtpunten')
-import json as _j;_j.dump(STRIPS,open(os.path.join(HERE,'exp/lichtstrips4c.json'),'w'))
+import json as _j;_j.dump(STRIPS,open(os.path.join(HERE,'exp/lichtstrips4c.json'),'w'));_j.dump(GLOED,open(os.path.join(HERE,'exp/gloed_v4c.json'),'w'))
 # --- terras: twee wandlampen die omlaag en zacht omhoog schijnen, tafellamp en lantaarn
 LX=(5.62,10.32);mb=MB();x=LX[0];mb.box((x-.045,HY1,2.08),(x+.045,HY1+.10,2.28),'Staal zwart');mb.obj('Wandlamp links',OT,bevel=.004)
 for x in LX:li('Wandlamp','SPOT',(x,HY1+.14,2.06),34,W27,.03,(x,HY1+.30,0),105);li('Wandlamp omhoog','SPOT',(x,HY1+.12,2.31),9,W27,.03,(x,HY1+.10,5),70);PLAN.append(('zit',x,HY1+.10))
