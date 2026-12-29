@@ -201,7 +201,7 @@ const GROEP=[['Overzicht',[['10','Overzicht'],['2','Vogelvlucht'],['5','Van bove
 const PLEK=GROEP.flatMap(g=>g[1]);let groep=0,hier='10';
 // bovenste woonlaag van het geplande gebouw, 100 m verderop (7 lagen van 3 m, plek geschat): bij elke versie te vergelijken, met inzoomen
 const FLAT={n:'20',t:'Vanaf appartement',c:{pos:[-99.4,19.6,-17],dir:[.9834,-.1809,-.0122]}};
-const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id)||n==='1'&&['v4','v5','v6'].includes(nu.id)||n==='4'&&!['v3','v4','v5','v6'].includes(nu.id))return[];if(n==='20')return[FLAT];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
+const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id)||n==='1'&&['v4','v4b','v5','v6'].includes(nu.id)||n==='4'&&!['v3','v4','v5','v6'].includes(nu.id))return[];if(n==='20')return[FLAT];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
 function maakPlekken(){
   const p=plekken(),in_=g=>p.filter(x=>GROEP[g][1].some(([n])=>n===x.n));if(!in_(groep).length)groep=0;
   $('#groepen').replaceChildren(...GROEP.flatMap(([naam],g)=>{if(!in_(g).length)return[];const b=document.createElement('button');b.textContent=naam;b.setAttribute('aria-pressed',g===groep);b.onclick=()=>{groep=g;strook(true);maakPlekken()};return b}));

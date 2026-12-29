@@ -776,7 +776,7 @@ DENS=float(os.environ.get('GRAS','420'))
 scatter(tuin,'Gras',CG,DENS,.6,1.15,1,(1.6,.3,.62,.35));scatter(tuin,'Gras pollen hoog',CH,55,.5,1.2,2,(2.0,.46,.60,0.04));scatter(tuin,'Onkruid',CW,5.0,1.1,2.2,3,(.9,.45,.62,0.05));scatter(tuin,'Paardenbloemen',CD,1.3,.8,1.2,4,(.7,.42,.6,0.1))
 scatter(buurt,'Gras buren',CG,70,1,1.6,1)
 
-if ONTW:exec(compile(open(os.path.join(HERE,'ontwerp6.py' if V7 else 'ontwerp5.py' if V6 else 'ontwerp4.py' if V5 else 'ontwerp3.py' if V4 else 'ontwerp2.py' if V3 else 'ontwerp1.py')).read(),'ontwerp','exec'))
+if ONTW:exec(compile(open(os.path.join(HERE,'ontwerp6.py' if V7 else 'ontwerp5.py' if V6 else 'ontwerp4_variant2.py' if V5 and os.environ.get('VARIANT')=='2' else 'ontwerp4.py' if V5 else 'ontwerp3.py' if V4 else 'ontwerp2.py' if V3 else 'ontwerp2.py' if V2 else 'ontwerp1.py')).read(),'ontwerp','exec'))
 # ================= OMGEVING (sfeer, geen exacte maten)
 O='Omgeving'
 grid('Berm',-1.6,0,-12.15,39.85,.4,'Bodem',lambda x,y:-.02+zt(x,y),hole=lambda x,y:23.85<y<30.4);grid('Ondergrond',-1.6,0,23,31,.4,'Bodem',lambda x,y:-.12,O);grid('Inrit',-2.6,-1.45,23.2,31,.5,'Klinkers oprit',lambda x,y:.005);bm_=bpy.data.objects['Berm'];scatter(bm_,'Gras berm',CG,120,.5,1.,8)
