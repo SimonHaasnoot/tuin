@@ -108,10 +108,11 @@ _in=[(.5,6.75),(5.03,6.75),(5.03,HY1),(PW-.03,HY1),(PW-.03,OY0),(8.44,OY0),(8.44
 region('Ondergrond ontwerp',[dens(_in,.3),circ(PR-.02)],lambda x,y:pip(_in,x,y)&~(np.hypot(x-PC[0],y-PC[1])<PR-.02),'Aarde',lambda x,y:verh(x,y)-.07,.3)
 _uit=[(-.02,6.75),(.49,6.75),(.49,23.63),(8.44,23.63),(8.44,OY0),(-.02,OY0)];region('Haagstrook',[dens(_uit,.3)],lambda x,y:pip(_uit,x,y),'Aarde',lambda x,y:-.01,.25)
 # rand van het gazon: dezelfde ronde S als in Ontwerp 4, onderaan evenwijdig aan terrasbak en treden
-_li=spline([(6.42,21.42),(6.72,21.22),(6.93,20.80),(6.97,20.25),(6.84,19.60),(6.50,18.95),(6.00,18.38)]+[(TM+(TR+2.15)*math.cos(a),TCY+(TR+2.15)*math.sin(a)) for a in np.linspace(math.radians(126),math.pi,9)],d=.1);_li[-1]=(_li[-1][0],12.99)
+_ae=math.pi-math.asin((17.02-TCY)/(TR+2.15))
+_li=spline([(7.17,22.95),(7.31,22.45),(7.39,21.90),(7.35,21.32),(7.21,20.78),(7.04,20.22),(6.84,19.60),(6.50,18.95),(6.00,18.38)]+[(TM+(TR+2.15)*math.cos(a),TCY+(TR+2.15)*math.sin(a)) for a in np.linspace(math.radians(126),_ae,6)]+[(4.10,16.66),(3.665,16.445)],d=.1)
 def _binnen(q_,o=.14):
     k=int(q_*(len(_li)-1));a,b=_li[max(0,k-1)],_li[min(len(_li)-1,k+1)];dx,dy=b[0]-a[0],b[1]-a[1];l=math.hypot(dx,dy);return (_li[k][0]+dy/l*o,_li[k][1]-dx/l*o)
-Z1=_li+[(.5,12.99),(.5,20.1),(1.5,20.1),(4.6,20.6),(4.9,21.2),(5.6,21.2),(6.2,21.3)]
+Z1=_li+[(3.0,17.2),(1.5,18.6),(.5,20.1),(1.5,20.1),(4.6,20.6),(4.9,21.2),(5.6,21.2),(6.3,21.4),(6.8,22.2),(7.05,22.9)]
 _bk=[(x+.02,y+.02,x+.88,y+.88) for y in (14.10,15.50) for x in (.62,2.07)];_bkP=[[(a,b),(c,b),(c,d),(a,d)] for a,b,c,d in _bk]
 def zij(x,y):return pip(Z1,x,y)
 def inbak(x,y):
@@ -125,7 +126,7 @@ for o_ in ('Padrand links',):                # rand volgt de helling van de tuin
     for q_ in bpy.data.objects[o_].data.vertices:
         z_=verh(q_.co.x,q_.co.y);q_.co.z+=z_+.022
 print('NAAST m2',round(sum(p.area for p in naast.data.polygons),1))
-grind=region('Grind',polysA+[dens(LAWN),dens(Z1)],lambda x,y:pip(RND,x,y)&~blok(x,y)&~pip(LAWN,x,y)&~hoekP(x,y)&~zij(x,y),'Grind basis',lambda x,y:verh(x,y)-.004+.006*mn.noise(Vector((x*3,y*3,1))),.2)
+grind=region('Grind',polysA+[dens(LAWN),dens(Z1)]+[dens(P) for P in _bkP],lambda x,y:pip(RND,x,y)&~blok(x,y)&~pip(LAWN,x,y)&~hoekP(x,y)&~zij(x,y)&~inbak(x,y),'Grind basis',lambda x,y:verh(x,y)-.004+.006*mn.noise(Vector((x*3,y*3,1))),.2)
 gazon=region('Gazon',polysA+[dens(LAWN)],lambda x,y:pip(LAWN,x,y)&~blok(x,y),'Bodem',lambda x,y:verh(x,y)+.012+.012*mn.noise(Vector((x*.8,y*.8,4))),.15)
 hoog=region('Gazon hoog',[dens(PH),dens(P7)],lambda x,y:pip(PH,x,y)&~pip(P7,x,y),'Bodem',lambda x,y:HZ-.02+.012*mn.noise(Vector((x*.8,y*.8,4))),.15)
 corten('Keerrand hangmat',PH,HZ+.035);split=region('Split vuurplek',[circ(PR-.004)],lambda x,y:np.hypot(x-PC[0],y-PC[1])<PR,'Split basis',lambda x,y:G0+.004+.006*mn.noise(Vector((x*3,y*3,1))),.15);corten('Rand vuurplek',circ(PR+.004),G0+.03,bot=-.4,t=.008)
@@ -153,7 +154,7 @@ for i in range(0,len(pts),3):
     m_=len(D_);D_=[(D_[(j-1)%m_]+D_[j]*2+D_[(j+1)%m_])/4 for j in range(m_)]
     S=[];
     for q in D_:v_=q-c;S.append(c+v_*(1-.045/max(.1,v_.length))+Vector((mn.noise(Vector((q.x*9,q.y*9,1))),mn.noise(Vector((q.x*9,q.y*9,5)))))*.014)
-    if blok(np.array([q.x for q in S]),np.array([q.y for q in S])).any() or pip(LAWN,[q.x for q in S],[q.y for q in S]).any():
+    if blok(np.array([q.x for q in S]),np.array([q.y for q in S])).any() or pip(LAWN,[q.x for q in S],[q.y for q in S]).any() or pip(Z1,[q.x for q in S],[q.y for q in S]).any():
         S=[c+(q-c)*.80 for q in S]
         if blok(np.array([q.x for q in S]),np.array([q.y for q in S])).any():continue
     z=lambda q:verh(q.x,q.y)+.026;S3=[Vector((q.x,q.y,z(q))) for q in S];I3=[Vector((*(c.xy+(q-c)*.965),z(q)+.004)) for q in S]
@@ -200,7 +201,7 @@ for a,d in ((A0,1),(A1,-1)):                                                    
     for k in range(5):sector(mb,1.20,1.80,q0,q1,FZ+.02+k*.112,FZ+.125+k*.112,'Teak',3)
     sector(mb,1.18,1.84,q0-.008,q1+.008,FZ+.58,FZ+.61,'Teak',3)
 for a in np.linspace(A0+.02,A1-.02,8):p=pt(1.84,a,0);mb.cyl((p[0],p[1],FZ-.1),(p[0],p[1],FZ+.80),.022,'Teak',10)
-mb.obj('Ronde bank',OT,bevel=.003);mb=MB();sector(mb,1.246,1.258,A0+.05,A1-.05,FZ+.108,FZ+.120,'LED');mb.obj('Licht onder bank',OT)
+mb.obj('Ronde bank',OT,bevel=.003);
 mb=MB();ns=6;w=(A1-A0-.16)/ns
 for k in range(ns):sector(mb,1.24,1.775,A0+.08+k*w+.006,A0+.08+(k+1)*w-.006,FZ+.384,FZ+.475,'Kussen',10)
 mb.obj('Zitkussens ronde bank',OT,bevel=.022)
@@ -464,6 +465,26 @@ simple('Kap binnen',(222,196,150),.5)
 for x,y,z in PEN:
     kap(mb,(x,y,z),[(.30,0),(.292,.06),(.262,.12),(.20,.175),(.11,.21),(.035,.225),(.0,.23)],'Staal zwart');kap(mb,(x,y,z),[(.30,0),(.286,.058),(.256,.115),(.195,.168),(.105,.202),(.0,.21)],'Kap binnen');mb.cyl((x,y,z+.22),(x,y,H2+.02),.005,'Staal zwart',6);bol('Hanglamp',(x,y,z+.09),.055,'Lampglas')
 mb.obj('Lampsnoeren',OT)
+def _sfeer():
+    global OS,LAN,KLP
+    OS=[];mb=MB();zk=2.36
+    for (ax,ay),(bx,by),nb in (((4.93,12.70),(1.73,12.70),3),((1.48,12.70),(.46,12.70),1)):
+        for b in range(nb):
+            q=[Vector((ax+(bx-ax)*(b+t_)/nb,ay+(by-ay)*(b+t_)/nb,zk-.15*4*t_*(1-t_))) for t_ in [k/14 for k in range(15)]]
+            for u,w in zip(q,q[1:]):mb.cyl(u,w,.004,'Staal zwart',6,caps=False)
+            for k in (2,5,9,12):p=q[k];OS.append(p);mb.cyl(p,p-Vector((0,0,.045)),.011,'Staal zwart',10);bol(f'Overkaplampje {len(OS)}',tuple(p-Vector((0,0,.070))),.026,'Lampglas',1.2)
+    LAN=[(1.92,12.40,.44,.20),(2.20,12.56,.29,.15)]
+    for x,y,h,w in LAN:
+        g=w/2
+        for sx in (-1,1):
+            for sy_ in (-1,1):mb.box((x+sx*g-.007,y+sy_*g-.007,FL),(x+sx*g+.007,y+sy_*g+.007,FL+h),'Staal zwart')
+        mb.box((x-g-.012,y-g-.012,FL),(x+g+.012,y+g+.012,FL+.018),'Staal zwart');mb.box((x-g-.012,y-g-.012,FL+h),(x+g+.012,y+g+.012,FL+h+.016),'Staal zwart');mb.cyl((x,y,FL+h+.016),(x,y,FL+h+.05),g*.45,'Staal zwart',20)
+        mb.cyl((x,y,FL+.018),(x,y,FL+h*.42),g*.46,'Kussen',22);bol('Kaarsvlam',(x,y,FL+h*.42+.026),.011,'Lampglas',2.0)
+    KLP=(.58,11.18,FL+.92);x,y,z=KLP;mb.cyl((x,y,z),(x,y,z+.012),.055,'Staal zwart',24);mb.cyl((x,y,z+.012),(x,y,z+.24),.008,'Staal zwart',10);mb.cyl((x,y,z+.222),(x,y,z+.238),.05,'LED',20);mb.cyl((x,y,z+.238),(x,y,z+.285),.085,'Staal zwart',28,.03)
+    KRS=[(LTX+.48*.22*math.cos(a),LTY+.48*.22*math.sin(a),FL+.412+g) for a,g in ((.4,.10),(2.5,.07),(4.6,.13))]
+    for x,y,z in KRS:bol('Kaarsvlam tafel',(x,y,z+.022),.009,'Lampglas',2.0)
+    mb.obj('Sfeerlampen overkapping',OT)
+_sfeer()
 # ronde eettafel 1.30 m met 6 stoelen: past bij de ronde voorrand
 ex,ey,z0=8.06,14.72,TZ;mb=MB();n_=9
 for i in range(n_):
@@ -530,7 +551,7 @@ def grass(name,seed,H,n,mt='Siergras',pl=0,Rr=.10,w=.0034,lean=.55):
         a=r.uniform(0,6.283);q=math.sqrt(r.random());d=Vector((math.cos(a)*q*.42,math.sin(a)*q*.42,1)).normalized();e=blade(v,f,ti,mi,Vector((math.cos(a)*q*Rr,math.sin(a)*q*Rr,0)),d,H*r.uniform(1.1,1.35),.002,.16,.8,1,5);L=r.uniform(.12,.2);d2=(d+Vector((math.cos(a),math.sin(a),0))*.3).normalized()
         for k in range(46):u=r.random();c=e+d2*L*(u-.15);aa=r.uniform(0,6.283);blade(v,f,ti,mi,c,d2+Vector((math.cos(aa),math.sin(aa),0))*.7,.035*(1.1-u*.6),.0012,0,r.random(),1,1)
     return finish(name,v,f,ti,mi,[mt,'Pluim'])
-def bush(name,seed,Rr,H,n,L,mt='Struik',fl=None,nf=0):
+def bush(name,seed,Rr,H,n,L,mt='Struik',fl=None,nf=0,fr=.032):
     r=random.Random(seed);v,f,ti,mi=[],[],[],[]
     lob=[(r.uniform(-.45,.45)*Rr,r.uniform(-.45,.45)*Rr,r.uniform(.45,.75)) for _ in range(5)]
     def surf():
@@ -540,8 +561,8 @@ def bush(name,seed,Rr,H,n,L,mt='Struik',fl=None,nf=0):
     for _ in range(nf):
         p,o=surf();o=(o+Vector((0,0,.8))).normalized();p=p+o*.025
         if o.z<.45:continue
-        for _ in range(34):
-            q=Vector((r.gauss(0,1),r.gauss(0,1),r.gauss(0,1))).normalized();c=p+q*.032;u=q.orthogonal().normalized()*.009;w=q.cross(u);b=len(v);v+=[c-u,c-w,c+u,c+w];ti+=[r.random()]*4;f.append((b,b+1,b+2,b+3));mi.append(1)
+        for _ in range(int(34*(fr/.032)**1.3)):
+            q=Vector((r.gauss(0,1),r.gauss(0,1),r.gauss(0,1))).normalized();c=p+q*fr;u=q.orthogonal().normalized()*.009*(fr/.032)**.5;w=q.cross(u);b=len(v);v+=[c-u,c-w,c+u,c+w];ti+=[r.random()]*4;f.append((b,b+1,b+2,b+3));mi.append(1)
     return finish(name,v,f,ti,mi,[mt,fl or mt])
 def hosta(name,seed,n=30,L=.26,H=.30,mt='Hosta',wd=.36):
     r=random.Random(seed);v,f,ti,mi=[],[],[],[]
@@ -576,6 +597,7 @@ PM={'lav':[lav(f'Lavendel {i}',i) for i in range(4)],'roze':[lav(f'Salvia roze {
  'hosta':[hosta(f'Hosta {i}',70+i) for i in range(3)],'struik':[bush(f'Struik {i}',80+i,.34,.48,900,.055) for i in range(3)],'wit':[bush(f'Bloeiheester wit {i}',90+i,.30,.42,620,.055,'Struik','Bloem wit',46) for i in range(3)],'laag':[bush(f'Bodembedekker {i}',100+i,.22,.16,420,.034,'Hosta') for i in range(3)],
  'sla':[hosta(f'Sla {i}',110+i,26,.13,.10,'Groente',.48) for i in range(3)],'loof':[bush(f'Bladgroente {i}',120+i,.15,.30,230,.055,'Groente') for i in range(3)],'prei':[grass(f'Prei {i}',130+i,.36,46,'Groente',Rr=.03,w=.008,lean=.5) for i in range(2)]}
 BO=[boom('Meerstammige boom A',5,2.9,4,7500),boom('Meerstammige boom B',9,2.6,3,6000),boom('Vuurplekboom A',21,2.9,1,3600,.42,.03,.85),boom('Vuurplekboom B',27,2.75,2,3800,.42,.09,.80),boom('Vuurplekboom C',33,3.0,1,3600,.45,.03,.80)]
+PM['hort']=[bush(f'Hortensia {i}',140+i,.27,1.02,1050,.075,'Struik','Bloem wit',40,.058) for i in range(3)];PM['groen']=[bush(f'Groene heester {i}',150+i,.26,.98,1100,.062,'Struik') for i in range(3)]
 PLC='Beplanting';PTS=[];tel={}
 def pl(kind,x,y,z,s=1.):
     o=put(R_.choice(PM[kind]),PLC,x,y,s*R_.uniform(.88,1.12),z,.05);tel[kind]=tel.get(kind,0)+1;PTS.append((x,y));return o
@@ -605,6 +627,16 @@ tree(0,10.05,19.4,zt_('Bak 2 boom'),.6);tree(1,10.15,21.45,zt_('Bak 3 grote bord
 TB=[(PC[0]+q*math.cos(math.radians(a)),PC[1]+q*math.sin(math.radians(a)),k,ro) for a,q,k,ro in ((74,2.12,3,1.9),(111,2.18,4,3.1),(146,2.50,2,4.4),(181,2.30,4,.9),(211,2.30,3,5.2))]
 for x,y,k,ro in TB:tree(k,x,y,zt_('Bak 8 siergrassen') if pip(PL_['Bak 8 siergrassen'][0],[x],[y])[0] else G0,ro)
 _zaai([6])
+def _achterbank():
+  tel_=0;_n=0
+  for a in np.arange(41,232,9.6):
+      c_,s_=math.cos(math.radians(a)),math.sin(math.radians(a));ruim=min([RB+9]+([(PC[0]-.56)/-c_] if c_<-.05 else [])+([(23.56-PC[1])/s_] if s_>.05 else []))-RB       # diepte tot het hek
+      k,w_,sc=(('hort',.27,1.12) if _n%3!=1 else ('groen',.26,1.1)) if ruim>.46 else (('hort',.22,.90) if _n%3!=1 else ('groen',.20,.9));q=RB+min(ruim-w_*.6,w_+.05);x,y=PC[0]+q*c_,PC[1]+q*s_;_n+=1
+      if pip(PH,[x],[y])[0] or any((x-u)**2+(y-w)**2<.15**2 for u,w in [(b_[0],b_[1]) for b_ in TB]+PAAL):continue
+      pl(k,x,y,zt_('Bak 8 siergrassen') if pip(PL_['Bak 8 siergrassen'][0],[x],[y])[0] else G0,sc);tel_+=1
+      if ruim>.95:q=RB+.72;x,y=PC[0]+q*c_,PC[1]+q*s_;pl('groen' if _n%2 else 'hort',x,y,G0,1.25)
+  print('ACHTER BANK',tel_)
+_achterbank()
 for q in (RB+.17,RB+.36,RB+.55,RB+.74):              # lage bodembedekker onder de boompjes, blijft onder de rugleuning
     for a in np.arange(36,236,math.degrees(.235/q)):
         x,y=PC[0]+q*math.cos(math.radians(a)),PC[1]+q*math.sin(math.radians(a))
@@ -624,7 +656,7 @@ for i,(x,y) in enumerate(BEDS):
 print('PLANTEN',tel,'flagstones',nst)
 # ================= VERLICHTING
 PLAN=[]                                             # (groep, x, y) voor de lichtplantekening
-LP=[(7.27,22.80)]+[_binnen(q_) for q_ in (.13,.31,.47,.63,.80,.965)]+[(1.80,16.0)];mb=MB()
+LP=[(7.29,23.14),_binnen(.40),_binnen(.80),(1.80,16.0)];mb=MB()
 for x,y in LP:                                      # paddenstoellampen: kap schijnt alleen omlaag
     z=verh(x,y);mb.cyl((x,y,z-.05),(x,y,z+.44),.014,'Staal zwart',12);mb.cyl((x,y,z+.418),(x,y,z+.436),.045,'LED',18);mb.cyl((x,y,z+.436),(x,y,z+.485),.115,'Staal zwart',28,.03);PLAN.append(('route',x,y))
 mb.obj('Padverlichting',OT)
@@ -641,8 +673,6 @@ def li(name,kind,loc,e,col=W27,size=.05,look=None,ang=60,sy=None,blend=.6):
 for i,(x,y) in enumerate(LP):li(f'Padlamp {i}','SPOT',(x,y,verh(x,y)+.41),15,W27,.04,(x,y,-2),158,blend=.35)
 # --- vuurplek
 li('Vuur','POINT',(PC[0],PC[1],cz+.30),42,(1,.42,.12),.16)
-for i,a in enumerate(np.linspace(A0+.14,A1-.14,12)):p=pt(1.215,a,FZ+.10);li(f'Bank {i}','POINT',p,.85,W22,.03)
-for a in np.linspace(A0+.1,A1-.1,9):p=pt(1.5,a,0);PLAN.append(('zit',p[0],p[1]))
 def spotje(mb,x,y,z,look):
     d=(Vector(look)-Vector((x,y,z))).normalized();c=Vector((x,y,z));mb.cyl((x,y,z-.25),(x,y,z),.008,'Staal zwart',8);mb.cyl(c-d*.05,c+d*.04,.032,'Staal zwart',16);mb.cyl(c+d*.040,c+d*.042,.026,'LED',16)
 mb=MB()
@@ -659,6 +689,7 @@ STRIPS=[];GLOED=[];nstrip=0;STRIPW=.40;BK={**PL_,'Keerrand hangmat':(PH,HZ+.035)
 def _grond(x,y):return TZ if pip(terP,x,y) else HZ if pip(PH,x,y) else verh(x,y)
 mb=MB()
 for nm,(P,top) in BK.items():
+    if nm=='Bak 7 lavendel':continue
     Q=dens(P,.06);Q=Q+[Q[0]];run=[]
     def klaar():
         global nstrip
@@ -680,7 +711,7 @@ for nm,(P,top) in BK.items():
         n_=(-(w[1]-u[1])/l,(w[0]-u[0])/l)
         if pip(P,u[0]+n_[0]*.03,u[1]+n_[1]*.03):n_=(-n_[0],-n_[1])
         x,y=u[0]+n_[0]*.09,u[1]+n_[1]*.09;g=_grond(x,y)
-        ok=.62<x<10.62 and y>HY1+.03 and y<23.45 and top-g>.075 and not pip(trP,x,y) and math.hypot(x-PC[0],y-PC[1])>RB+.12 and not any(pip(v[0],x,y) for k,v in PL_.items() if k!=nm) and not any(bx-.1<x<bx+1 and by-.1<y<by+1 for bx,by in BEDS)
+        ok=not pip(terP,x,y) and .62<x<10.62 and y>HY1+.03 and y<23.45 and top-g>.075 and not pip(trP,x,y) and math.hypot(x-PC[0],y-PC[1])>RB+.12 and not any(pip(v[0],x,y) for k,v in PL_.items() if k!=nm) and not any(bx-.1<x<bx+1 and by-.1<y<by+1 for bx,by in BEDS)
         if ok:run.append((u[0],u[1],g,n_[0],n_[1]))
         else:klaar()
     klaar()
@@ -697,7 +728,12 @@ ya,yb=y0+.12,y1-.14
 for i in range(4):y=ya+(yb-ya)*(i+.5)/4;li(f'Koof straatwand {i}','AREA',(xi+.055,y,H2-.085),5.5,W27,.06,(xi+.03,y,0),sy=(yb-ya)/4);PLAN.append(('zit',xi+.10,y))
 li('Koof keukenwand','AREA',((xs+x1)/2,YS+.065,H2-.085),6.5,W27,x1-xs-.25,((xs+x1)/2,YS+.05,0),sy=.05);PLAN+=[('zit',3.0,YS+.12),('zit',4.3,YS+.12)]
 for x,y,z in PEN:li('Hanglamp','SPOT',(x,y,z+.06),42,W27,.06,(x,y,0),132,blend=.5);PLAN.append(('zit',x,y))
-for y in (10.85,12.50):li('Gevellicht','SPOT',(x1-.10,y,2.40),11,W27,.02,(x1-.02,y,0),80)
+for i,p in enumerate(OS[::2]):li(f'Overkapsnoer {i}','POINT',tuple(p-Vector((0,0,.13))),3.4,(1,.62,.30),.04)
+for p in OS[1::3]:PLAN.append(('zit',p.x,p.y))
+for i,(x,y,h,w) in enumerate(LAN):li(f'Lantaarn {i}','POINT',(x,y,FL+h*.42+.05),2.2,W22,.03);PLAN.append(('zit',x,y))
+li('Keukenlamp','SPOT',(KLP[0],KLP[1],KLP[2]+.215),6,W27,.03,(KLP[0],KLP[1],0),150,blend=.4);PLAN.append(('zit',KLP[0],KLP[1]))
+li('Kaarsen tafel','POINT',(LTX,LTY,FL+.60),1.6,W22,.05)
+for y in (10.85,12.50):li('Gevellicht','SPOT',(x1-.10,y,2.40),6,W27,.02,(x1-.02,y,0),80)
 li('Koof gang','AREA',(xs-.02-.10,7.1,H2-.06),3,W27,.10,(xs-.2,7.2,0))
 # --- praktisch licht met bewegingssensor: voordeur gang, poort en schuurdeur
 mb=MB();NL=[(2.32,y0-.005,-1,2.02),(8.86,SY0-.02,-1,2.02)]
