@@ -872,6 +872,7 @@ cam('Camera 9 - terras ooghoogte',(3.3,20.2,1.65),(7.4,14.7,.35),24)
 if ONTW:
     cam('Camera 10 - overzicht zoals ontwerpbeeld',*(((5.55,25.4,5.9),(5.15,16.9,0),18) if V5 else ((5.0,25.3,5.1),(5.45,16.4,.1),17)));cam('Camera 11 - vanaf het terras',(8.2,13.5,1.7),(4.3,20.5,.1),20);cam('Camera 12 - bij het vuur',*(((5.35,19.25,1.62),(2.55,21.9,.62),21) if V5 else ((4.95,18.95,1.62),(2.15,22.1,.55),21) if V4 else ((4.6,23.0,1.55),(6.0,15.0,.5),20)));cam('Camera 13 - pad langs het huis',*(((3.95,17.4,1.65),(3.45,11.0,1.1),22) if V3 else ((4.15,17.6,1.65),(2.75,10.5,.85),22) if V2 else ((4.35,17.0,1.6),(2.9,9.5,.7),22)))
 if V7:cam('Camera 23 - terras met parasol',(5.05,17.35,1.65),(9.0,14.3,1.12),23);cam('Camera 24 - zitbank met opberging',(4.05,12.35,1.55),(.45,10.55,.95),19);cam('Camera 25 - kraan bij de moestuin',(8.35,21.2,1.6),(10.45,22.35,.45),24)
+if V5 and os.environ.get('VARIANT')=='2':cam('Camera 25 - buitenkraan',(3.25,12.70,1.50),(4.98,12.30,.30),19)
 if V6:cam('Camera 20 - vanaf het appartement, 7e laag',(-99.4,17.0,19.6),(5.0,18.3,.4),190);cam('Camera 21 - terras naar de straat',*(((10.05,15.35,1.28),(1.0,15.75,1.50),19) if V7 else ((8.75,15.15,1.22),(1.0,15.55,1.75),19)));cam('Camera 22 - moestuin',(7.0,17.7,1.65),(10.3,20.9,.55),22)
 if V5:cam('Camera 19 - vanaf de straat',(-4.6,3.4,1.7),(1.1,10.2,1.25),24)
 if V4:cam('Camera 18 - vanuit de woonkamer',(8.35,9.35,1.55),(7.55,16.0,.95),19)
