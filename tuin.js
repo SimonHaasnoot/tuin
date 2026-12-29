@@ -321,7 +321,7 @@ const toon=d=>{const l=fl();foto=(foto+d+l.length)%l.length;$('#foto').src=A+`be
 $('#vorige').onclick=()=>toon(-1);$('#volgende').onclick=()=>toon(1);$('#sluit').onclick=()=>gal.close();
 gal.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')toon(-1);if(e.key==='ArrowRight')toon(1)});gal.addEventListener('click',e=>{if(e.target===gal)gal.close()});
 
-const [h0,h1]=location.hash.slice(1).split('-');avond=h1==='avond';lichtknop();
+const [h,h1]=location.hash.slice(1).split('-'),h0=h==='v4b'?'v4c':h;avond=h1==='avond';lichtknop();
 maat();requestAnimationFrame(lus);
 await kies(versies.some(v=>v.id===h0)?h0:versies.at(-1).id,true);
 if(!lopen)tip(raak?'Sleep om te draaien, knijp om te zoomen':'Sleep om te draaien, scrol om te zoomen, rechtsklik om te schuiven');
