@@ -207,7 +207,7 @@ const GROEP=[['Overzicht',[['10','Overzicht'],['2','Vogelvlucht'],['5','Van bove
   ['Overkapping',[['14','Overkapping'],['24','Zitbank en latten'],['26','Vanaf de bank'],['27','Keuken en steenwand'],['15','Doorgang'],['13','Langs het huis']]],
   ['Tuin',[['12','Vuurplek'],['16','Hangmat'],['22','Moestuin'],['28','Moestuin'],['29','Kippenhok'],['25','Kraan']]],
   ['Rondom',[['17','Poort'],['7','Schuur'],['6','Oprit'],['19','Straatkant']]],
-  ['Voortuin',[['32','Voorgevel'],['4','Voortuin'],['30','Containers'],['31','Naar voren']]]];
+  ['Voortuin',[['32','Voorgevel'],['4','Voortuin'],['30','Containers'],['33','Groene container'],['31','Naar voren']]]];
 const PLEK=GROEP.flatMap(g=>g[1]);let groep=0,hier='10';
 // bovenste woonlaag van het geplande gebouw, 100 m verderop (7 lagen van 3 m, plek geschat): bij elke versie te vergelijken, met inzoomen
 const FLAT={n:'20',t:'Vanaf appartement',c:{pos:[-99.4,19.6,-17],dir:[.9834,-.1809,-.0122]}};
