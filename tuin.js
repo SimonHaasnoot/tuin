@@ -191,15 +191,18 @@ async function kies(id,start){
 const bewaar=()=>history.replaceState(null,'','#'+nu.id+(avond?'-avond':''));
 
 // ---------------------------------------------------------------- standpunten
-const PLEK=[['10','Overzicht'],['2','Vogelvlucht'],['3','Vanuit de pui'],['18','Woonkamer'],['9','Terras'],['14','Overkapping'],['15','Doorgang'],['12','Vuurplek'],['16','Hangmat'],['13','Zijkant'],['4','Voortuin'],['19','Straatkant'],['7','Schuur'],['17','Poort'],['1','Achterin'],['6','Oprit'],['5','Bovenaf']];
-const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id)||n==='4'&&!['v3','v4'].includes(nu.id))return[];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
+const PLEK=[['10','Overzicht'],['20','Vanaf appartement'],['2','Vogelvlucht'],['3','Vanuit de pui'],['18','Woonkamer'],['9','Terras'],['21','Terras naar straat'],['22','Moestuin'],['14','Overkapping'],['15','Doorgang'],['12','Vuurplek'],['16','Hangmat'],['13','Zijkant'],['4','Voortuin'],['19','Straatkant'],['7','Schuur'],['17','Poort'],['1','Achterin'],['6','Oprit'],['5','Bovenaf']];
+// bovenste woonlaag van het geplande gebouw, 100 m verderop (aanname: 5 lagen van 3 m): bij elke versie te vergelijken, met inzoomen
+const FLAT={n:'20',t:'Vanaf appartement',c:{pos:[-99.4,13.6,-17],dir:[.9919,-.1254,-.0124]}};
+const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id)||n==='4'&&!['v3','v4','v5'].includes(nu.id))return[];if(n==='20')return[FLAT];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
 function maakPlekken(){$('#plekken').replaceChildren(...plekken().map(p=>{const b=document.createElement('button');b.textContent=p.t;b.onclick=()=>naarPlek(p);return b}))}
-let vlucht=null;
+let vlucht=null,kijker=false;
+function ver(a){if(a===kijker)return;kijker=a;cam.near=a?4:.06;sleep.maxDistance=a?135:55;scene.fog.near=a?160:70;maat()}
 function naarPlek(p,direct){
-  const hoog=['10','2','5','6','19'].includes(p.n),pos=new THREE.Vector3(...p.c.pos),dir=new THREE.Vector3(...p.c.dir).normalize();
+  ver(p.n==='20');const hoog=['10','2','5','6','19','20'].includes(p.n),pos=new THREE.Vector3(...p.c.pos),dir=new THREE.Vector3(...p.c.dir).normalize();
   if(p.n==='5'){pos.set(5.4,innerWidth<innerHeight?34:25,-15.5);dir.set(0,-1,-.02).normalize()}
   modus(!hoog,true);
-  const doel=hoog&&dir.y<-.05?pos.clone().addScaledVector(dir,Math.min(40,(pos.y-.3)/-dir.y)):pos.clone().addScaledVector(dir,6);
+  const doel=hoog&&dir.y<-.05?pos.clone().addScaledVector(dir,Math.min(p.n==='20'?120:40,(pos.y-.3)/-dir.y)):pos.clone().addScaledVector(dir,6);
   const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(pos,doel,new THREE.Vector3(0,1,0)));
   if(!hoog){voet.x=pos.x;voet.z=pos.z;opDeGrond();pos.set(voet.x,cam.position.y,voet.z);const e=new THREE.Euler().setFromQuaternion(q,'YXZ');gier=e.y;knik=e.x}
   if(direct||matchMedia('(prefers-reduced-motion:reduce)').matches){cam.position.copy(pos);cam.quaternion.copy(q);sleep.target.copy(doel);vlucht=null;vies();return}
@@ -215,7 +218,7 @@ function opDeGrond(){
   voet.y=(vak(voet.x,voet.z)-100)/100;cam.position.set(voet.x,voet.y+hoogte,voet.z);vies();
 }
 function modus(l,stil){
-  if(l===lopen&&stil)return;lopen=l;document.body.classList.toggle('loop',l);sleep.enabled=!l;toets.clear();stok.x=stok.y=0;
+  if(l===lopen&&stil)return;if(l)ver(false);lopen=l;document.body.classList.toggle('loop',l);sleep.enabled=!l;toets.clear();stok.x=stok.y=0;
   for(const b of $('#modus').children)b.setAttribute('aria-pressed',(b.dataset.w==='loop')===l);
   if(!stil){vlucht=null;
     if(l){const e=new THREE.Euler().setFromQuaternion(cam.quaternion,'YXZ');gier=e.y;knik=Math.max(-.35,Math.min(.2,e.x));const d=sleep.target;voet.set(d.x,0,d.z);if(cam.position.y<2.6)voet.set(cam.position.x,0,cam.position.z);opDeGrond()}
@@ -253,7 +256,7 @@ if(!licht){
 }
 let vuil=3,schaal=1,traag=0,snel=0,rustig=0,oud=0,aoBij=!0;
 function vies(){vuil=Math.max(vuil,2)}
-function maat(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio,licht?1.6:1.75)*schaal;rend.setPixelRatio(pr);rend.setSize(w,h,false);if(comp){comp.setPixelRatio(pr);comp.setSize(w,h)}cam.aspect=w/h;cam.fov=w<h?68:w/h>1.5?56:62;cam.updateProjectionMatrix();vies()}
+function maat(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio,licht?1.6:1.75)*schaal;rend.setPixelRatio(pr);rend.setSize(w,h,false);if(comp){comp.setPixelRatio(pr);comp.setSize(w,h)}cam.aspect=w/h;cam.fov=kijker?(w<h?14:7.5):w<h?68:w/h>1.5?56:62;cam.updateProjectionMatrix();vies()}
 addEventListener('resize',maat);sleep.addEventListener('change',vies);
 function lus(t){
   requestAnimationFrame(lus);const dt=Math.min(.1,(t-oud)/1000);oud=t;if(!nu)return;

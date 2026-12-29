@@ -10,7 +10,7 @@ from campar import CAM, proj, unproj      # camera opgelost uit de foto
 rng=np.random.default_rng(7); random.seed(7)
 
 # ---------------- maten uit de plattegrond (m)
-ONTW=bool(os.environ.get('ONTWERP'));V5=os.environ.get('ONTWERP')=='5';V4=V5 or os.environ.get('ONTWERP')=='4';V3=V4 or os.environ.get('ONTWERP')=='3';POORT=V4 or not ONTW;V2=V3 or os.environ.get('ONTWERP')=='2'
+ONTW=bool(os.environ.get('ONTWERP'));V6=os.environ.get('ONTWERP')=='6';V5=V6 or os.environ.get('ONTWERP')=='5';V4=V5 or os.environ.get('ONTWERP')=='4';V3=V4 or os.environ.get('ONTWERP')=='3';POORT=V4 or not ONTW;V2=V3 or os.environ.get('ONTWERP')=='2'
 if ONTW:os.environ['TERRAS']='1'
 PW,PL=10.85,27.30
 HX0,HX1=5.03,10.85           # hoofdhuis breedte
@@ -776,7 +776,7 @@ DENS=float(os.environ.get('GRAS','420'))
 scatter(tuin,'Gras',CG,DENS,.6,1.15,1,(1.6,.3,.62,.35));scatter(tuin,'Gras pollen hoog',CH,55,.5,1.2,2,(2.0,.46,.60,0.04));scatter(tuin,'Onkruid',CW,5.0,1.1,2.2,3,(.9,.45,.62,0.05));scatter(tuin,'Paardenbloemen',CD,1.3,.8,1.2,4,(.7,.42,.6,0.1))
 scatter(buurt,'Gras buren',CG,70,1,1.6,1)
 
-if ONTW:exec(compile(open(os.path.join(HERE,'ontwerp4.py' if V5 else 'ontwerp3.py' if V4 else 'ontwerp2.py' if V3 else 'ontwerp1.py')).read(),'ontwerp','exec'))
+if ONTW:exec(compile(open(os.path.join(HERE,'ontwerp5.py' if V6 else 'ontwerp4.py' if V5 else 'ontwerp3.py' if V4 else 'ontwerp2.py' if V3 else 'ontwerp1.py')).read(),'ontwerp','exec'))
 # ================= OMGEVING (sfeer, geen exacte maten)
 O='Omgeving'
 grid('Berm',-1.6,0,-12.15,39.85,.4,'Bodem',lambda x,y:-.02+zt(x,y),hole=lambda x,y:23.85<y<30.4);grid('Ondergrond',-1.6,0,23,31,.4,'Bodem',lambda x,y:-.12,O);grid('Inrit',-2.6,-1.45,23.2,31,.5,'Klinkers oprit',lambda x,y:.005);bm_=bpy.data.objects['Berm'];scatter(bm_,'Gras berm',CG,120,.5,1.,8)
@@ -871,6 +871,7 @@ cam('Camera 8 - terras zoals schets',(6.7,22.6,4.4),(7.3,14.6,.1),28)
 cam('Camera 9 - terras ooghoogte',(3.3,20.2,1.65),(7.4,14.7,.35),24)
 if ONTW:
     cam('Camera 10 - overzicht zoals ontwerpbeeld',*(((5.55,25.4,5.9),(5.15,16.9,0),18) if V5 else ((5.0,25.3,5.1),(5.45,16.4,.1),17)));cam('Camera 11 - vanaf het terras',(8.2,13.5,1.7),(4.3,20.5,.1),20);cam('Camera 12 - bij het vuur',*(((5.35,19.25,1.62),(2.55,21.9,.62),21) if V5 else ((4.95,18.95,1.62),(2.15,22.1,.55),21) if V4 else ((4.6,23.0,1.55),(6.0,15.0,.5),20)));cam('Camera 13 - pad langs het huis',*(((3.95,17.4,1.65),(3.45,11.0,1.1),22) if V3 else ((4.15,17.6,1.65),(2.75,10.5,.85),22) if V2 else ((4.35,17.0,1.6),(2.9,9.5,.7),22)))
+if V6:cam('Camera 20 - vanaf het appartement, 5e laag',(-99.4,17.0,13.6),(5.0,18.3,.4),190);cam('Camera 21 - terras naar de straat',(8.75,15.15,1.22),(1.0,15.55,1.75),19);cam('Camera 22 - moestuin',(7.0,17.7,1.65),(10.3,20.9,.55),22)
 if V5:cam('Camera 19 - vanaf de straat',(-4.6,3.4,1.7),(1.1,10.2,1.25),24)
 if V4:cam('Camera 18 - vanuit de woonkamer',(8.35,9.35,1.55),(7.55,16.0,.95),19)
 if V4:cam('Camera 16 - hangmat',(5.1,18.9,1.6),(1.3,17.9,.25),21);cam('Camera 17 - poort naar de oprit',(6.9,19.6,1.65),(8.0,23.8,.85),22)
@@ -890,7 +891,7 @@ if ONTW:
     for sc_ in (sc,s2):sc_.camera=next(o for o in bpy.data.objects if o.name.startswith('Camera 10'))
 if V5:
     sc['avond']=0.;s2['avond']=1.
-    for n_ in ('LED','Lampglas'):          # lampen branden alleen in de avondscene
+    for n_ in ('LED','Lampglas')+(('App raam aan',) if V6 else ()):          # lampen branden alleen in de avondscene
         m=M[n_];m.name=n_+' avond';i_=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Emission Strength'];m['emit']=float(i_.default_value)
         d_=i_.driver_add('default_value').driver;d_.type='SCRIPTED';x_=d_.variables.new();x_.name='av';x_.type='CONTEXT_PROP';x_.targets[0].context_property='ACTIVE_SCENE';x_.targets[0].data_path='["avond"]';d_.expression='av*%g'%m['emit']
 bpy.context.preferences.filepaths.save_version=0   # geen reservekopieen
