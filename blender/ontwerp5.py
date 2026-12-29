@@ -484,7 +484,7 @@ def leivorm(name,seed,br,dik,z0,z1,nleaf,ra=.034,L=(.05,.082)):
         s=r.choice((-1,1));e=dik/2;x=s*e*(1-abs(r.gauss(0,.45)));y=r.uniform(-br/2,br/2)+r.gauss(0,.015);z=r.uniform(z0,z1)+r.gauss(0,.02);k=len(f)
         leafmesh(v,f,ti,Vector((x,y,z)),Vector((s*.5+r.gauss(0,.4),r.gauss(0,.7),r.gauss(-.35,.45))),Vector((s*.9+r.gauss(0,.4),r.gauss(0,.4),.8)),r.uniform(*L),min(1,max(0,r.gauss(.42,.24)+.2*((z-z0)/(z1-z0)-.5))));mi+=[0]*(len(f)-k)
     return finish(name,v,f,ti,mi,['Boomblad','Boomschors'])
-BO=[boom('Meerstammige boom A',5,2.9,4,7500),boom('Meerstammige boom B',9,2.6,3,6000),boom('Vuurplekboom A',21,2.9,1,3600,.42,.03,.85),boom('Vuurplekboom B',27,2.75,2,3800,.42,.09,.80),boom('Vuurplekboom C',33,3.0,1,3600,.45,.03,.80)]+[leivorm(f'Leiboom {i}',140+i,1.72,.46,1.72,2.62,4300) for i in range(2)]+[leivorm(f'Leipeer {i}',150+i,1.62,.13,.52,1.32,1150,.020,(.038,.062)) for i in range(2)]
+BO=[boom('Meerstammige boom A',5,2.9,4,7500),boom('Meerstammige boom B',9,2.6,3,6000),boom('Vuurplekboom A',21,2.9,1,3600,.42,.03,.85),boom('Vuurplekboom B',27,2.75,2,3800,.42,.09,.80),boom('Vuurplekboom C',33,3.0,1,3600,.45,.03,.80)]+[leivorm(f'Leiboom {i}',140+i,1.72,.46,1.72,2.92,5700) for i in range(2)]+[leivorm(f'Leipeer {i}',150+i,1.62,.13,.52,1.32,1150,.020,(.038,.062)) for i in range(2)]
 PLC='Beplanting';PTS=[];tel={}
 def pl(kind,x,y,z,s=1.):
     o=put(R_.choice(PM[kind]),PLC,x,y,s*R_.uniform(.88,1.12),z,.05);tel[kind]=tel.get(kind,0)+1;PTS.append((x,y));return o
@@ -639,14 +639,18 @@ mb.box((-.06,-.22,-.22),(.06,.22,.22),'Kussen bruin',rot=Matrix.Translation((10.
 mb=MB();wb(mb,(5.24,9.6,.16),(5.66,11.6,.58),'Teak');mb.box((5.28,9.7,.02),(5.6,11.5,.16),'Staal zwart');mb.cyl((5.62,12.32,.016),(5.62,12.32,.40),.17,'Terracotta',30,.20);mb.obj('Kast en pot',OT,bevel=.004)
 put(PM['hosta'][0],PLC,5.62,12.32,1.9,.38,.05);put(PM['gras'][1],PLC,5.62,12.32,1.0,.36,.05)
 
-# ================= appartementengebouw op 100 m (aanname: 5 lagen van 3 m, recht tegenover de tuin)
-OA='Omgeving';simple('App gevel',(150,132,116),.9);simple('App glas',(34,42,50),.12);simple('App balkon',(206,204,198),.8)
+# ================= appartementengebouw op 100 m, naar de impressie: okergele baksteen, trapsgewijs tot 7 lagen, met een laag blok ernaast (exacte plek, draaiing en maten zijn een schatting)
+OA='Omgeving';simple('App gevel',(188,150,84),.9);simple('App glas',(34,42,50),.12);simple('App balkon',(168,132,76),.8)
 m,N,L,b=mat('App raam aan',srgb(60,58,54),.3);b.inputs['Emission Color'].default_value=(1,.66,.36,1);b.inputs['Emission Strength'].default_value=1.6;M['App raam aan']=m
-AX,A0y,A1y=-100.6,-10.,44.;mb=MB();mb.box((AX-12,A0y,-.1),(AX,A1y,15.6),'App gevel');mb.box((AX-12.1,A0y-.1,15.6),(AX+.1,A1y+.1,15.9),'App balkon');ar=random.Random(5)
-for v_ in range(5):
-    for u in range(9):
-        y=A0y+u*6.+.6;z=v_*3.+.05;aan=ar.random()<.45
-        mb.box((AX-.02,y,z+.05),(AX+.02,y+2.5,z+2.35),'App raam aan' if aan else 'App glas');mb.box((AX-.02,y+3.3,z+.85),(AX+.02,y+4.9,z+2.35),'App raam aan' if ar.random()<.3 else 'App glas')
-        if v_:
-            mb.box((AX,y-.1,z-.2),(AX+1.6,y+2.7,z),'App balkon');mb.box((AX+1.55,y-.1,z),(AX+1.6,y+2.7,z+1.0),'App glas')
+AX=-100.6;mb=MB();ar=random.Random(5)
+# (y0, y1, terugligging, diepte, lagen)
+for y0,y1,dx,dp,nl in ((-4,2,0,16,5),(2,8,0,17,6),(8,22,0,18,7),(22,32,0,16,6),(22,32,-3.,13,7),(32,38,0,15,4),(48,74,-4.,11,3)):
+    x=AX+dx;H=nl*3.+.6;mb.box((x-dp,y0,-.1),(x,y1,H),'App gevel');mb.box((x-dp+.3,y0+.3,H-.02),(x-.3,y1-.3,H+.03),'App glas')
+    n=max(1,int((y1-y0)//4.6));st=(y1-y0)/n
+    for v_ in range(nl):
+        for u in range(n):
+            y=y0+u*st+.7+ar.uniform(0,.5);z=v_*3.+.05;br=ar.choice((1.5,2.0,2.5));g='App raam aan' if ar.random()<.35 else 'App glas'
+            mb.box((x-.02,y,z+.35),(x+.02,y+br,z+2.35),g)
+            if v_ and dx==0 and u%2==0:
+                mb.box((x,y-.2,z-.2),(x+1.5,y+3.0,z),'App balkon');mb.box((x+1.42,y-.2,z),(x+1.5,y+3.0,z+1.0),'App balkon')
 mb.obj('Appartementen',OA)
