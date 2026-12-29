@@ -162,6 +162,16 @@ for i in range(0,len(pts),3):
     for j in range(m_):k=(j+1)%m_;mb.poly([S3[j],S3[k],I3[k],I3[j]],'Flagstone');mb.poly([S3[j]-Vector((0,0,.05)),S3[k]-Vector((0,0,.05)),S3[k],S3[j]],'Flagstone')
     nst+=1
 mb.obj('Flagstones',OT,smooth=True)
+TG=os.environ.get('TEGELS')=='1'
+if TG:
+    bpy.data.objects.remove(bpy.data.objects['Flagstones'],do_unlink=True);exec(compile(open(os.path.join(HERE,'staptegels.py')).read(),'staptegels.py','exec'))
+    _vr=lambda x,y:pip(RND,x,y)&~blok(x,y)&~pip(LAWN,x,y)&~pip(Z1,x,y);_lg=[]
+    _rij=[((x,22.80),0.,.8) for x in (7.82,8.72,9.62)];assert all(_vr(*np.array(dens(st_hoek(*t),.08)).T).all() for t in _rij);_best=None
+    for _v in np.arange(.06,.171,.01):        # voeg zo kiezen dat het pad precies op het rijtje bij poort en schuur uitkomt
+        _l=[st_hoek(*t) for t in _rij];_t=st_leg(KL[::-1],.8,_vr,_v,_l,begin=.70);_g=min(st_afstand(_l[-1],q) for q in _l[:3])
+        if _best is None or abs(_g-_v)<_best[0]:_best=(abs(_g-_v),_v,_t,_l)
+    print('VOEG achter',round(_best[1],2),'rest',round(_best[0],2));_tA,_lg=_rij+_best[2],_best[3]
+    st_mesh('Staptegels achter',_tA,lambda x,y:verh(x,y)+.030);st_meld('achter',_tA,_lg)
 def pebble(i,mt='Kiezel'):
     bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=1,radius=.011);sx,sy,sz=1+.35*math.sin(i*2.1),1,.62
     for v in bm.verts:v.co=Vector((v.co.x*sx,v.co.y*sy,v.co.z*sz))*(1+.25*mn.noise(v.co*90+Vector((i,0,0))))
@@ -1027,6 +1037,9 @@ def _voortuin():
         for j in range(m_):k=(j+1)%m_;mb.poly([S3[j],S3[k],I3[k],I3[j]],'Flagstone');mb.poly([S3[j]-Vector((0,0,.05)),S3[k]-Vector((0,0,.05)),S3[k],S3[j]],'Flagstone')
         ns+=1
     mb.obj('Flagstones voor',OT,smooth=True)
+    if TG:
+        bpy.data.objects.remove(bpy.data.objects['Flagstones voor'],do_unlink=True);_vv=lambda x,y:pip(FT,x,y)&~vol(x,y);_lv=[]
+        _tV=st_leg(La,.6,_vv,.06,_lv,begin=.04,marge=.03)+st_leg(Lb,.6,_vv,.06,_lv,marge=.03);st_mesh('Staptegels voor',_tV,lambda x,y:.034);st_meld('voor',_tV,_lv)
     # beplanting: laag voor de ramen, boompje op de hoek
     z=top-.05;TV=(1.22,1.36);tree(3,*TV,z,2.4)
     for x,y in ((.80,.80),(.74,1.95),(1.75,.78)):pl('hort',x,y,z,.80)
