@@ -6,40 +6,60 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23294a2c'/><path d='M16 26V14M16 17c0-6 4-9 9-9 0 6-3 9-9 9zM16 21c0-5-3-7-8-7 0 5 3 7 8 7z' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-<link rel="stylesheet" href="stijl.css?v=16">
+<meta name="theme-color" content="#171b17">
+<link rel="preload" href="assets/letter/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stijl.css?v=17">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
 <canvas id="beeld" tabindex="0" aria-label="3D-model van de tuin"></canvas>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-orbit" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12v9M12 12 4 7.500"/></symbol><symbol id="i-loop" viewBox="0 0 24 24"><circle cx="13" cy="4.300" r="1.800"/><path d="M9 21l2.500-6L9 12.500l1-5 3.200.500 1.800 3 3 1M11.500 15l3 2 .8 4M10 7.700 6.500 9.500 6 13"/></symbol><symbol id="i-zon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></symbol><symbol id="i-maan" viewBox="0 0 24 24"><path d="M20 14.300A8.300 8.300 0 0 1 9.700 4 8.300 8.300 0 1 0 20 14.300z"/></symbol><symbol id="i-plan" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 14h6M14 4v6M14 14v6M10 10v4M14 14h6"/></symbol><symbol id="i-vol" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol><symbol id="i-links" viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500"/></symbol><symbol id="i-rechts" viewBox="0 0 24 24"><path d="M9.500 5.500 16 12l-6.500 6.500"/></symbol><symbol id="i-neer" viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></symbol><symbol id="i-sluit" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg>
 <header>
-  <nav id="versies" aria-label="Versies"></nav>
+  <div id="titel" class="vlak">
+    <button id="vorigeversie" class="rond" aria-label="Vorige versie"><svg class="ic" aria-hidden="true"><use href="#i-links"/></svg></button>
+    <button id="kiesversie" aria-expanded="false" aria-controls="versiepaneel"><span><b id="naam">Tuin</b><small id="onder"></small></span><svg class="ic" aria-hidden="true"><use href="#i-neer"/></svg></button>
+    <button id="volgendeversie" class="rond" aria-label="Volgende versie"><svg class="ic" aria-hidden="true"><use href="#i-rechts"/></svg></button>
+    <i id="streep" aria-hidden="true"></i>
+  </div>
   <div class="rechts">
-    <div class="wissel" id="modus" role="group" aria-label="Bewegen">
-      <button data-w="draai" aria-pressed="true">Rondkijken</button><button data-w="loop" aria-pressed="false">Lopen</button>
+    <div class="wissel vlak" id="modus" role="group" aria-label="Bewegen">
+      <button data-w="draai" aria-pressed="true" title="Rondkijken"><svg class="ic" aria-hidden="true"><use href="#i-orbit"/></svg><span>Rondkijken</span></button><button data-w="loop" aria-pressed="false" title="Lopen"><svg class="ic" aria-hidden="true"><use href="#i-loop"/></svg><span>Lopen</span></button>
     </div>
-    <div class="wissel" id="licht" role="group" aria-label="Licht">
-      <button data-w="dag" aria-pressed="true">Dag</button><button data-w="avond" aria-pressed="false">Avond</button>
+    <div class="wissel vlak" id="licht" role="group" aria-label="Licht">
+      <button data-w="dag" aria-pressed="true" title="Dag"><svg class="ic" aria-hidden="true"><use href="#i-zon"/></svg><span>Dag</span></button><button data-w="avond" aria-pressed="false" title="Avond"><svg class="ic" aria-hidden="true"><use href="#i-maan"/></svg><span>Avond</span></button>
+    </div>
+    <div class="wissel vlak">
+      <button id="kiesinfo" aria-expanded="false" aria-controls="info" title="Maten en beelden"><svg class="ic" aria-hidden="true"><use href="#i-plan"/></svg><span>Maten en beelden</span></button><button id="vol" title="Volledig scherm" aria-label="Volledig scherm"><svg class="ic" aria-hidden="true"><use href="#i-vol"/></svg></button>
     </div>
   </div>
 </header>
 
-<details id="info"><summary><span id="naam"></span></summary>
-  <p id="tekst"></p><dl id="maten"></dl>
-  <button id="toonbeelden">Bekijk de gerenderde beelden</button>
-</details>
+<aside id="versiepaneel" class="paneel" aria-label="Versies" hidden>
+  <div class="kop"><h2>Versies</h2><button class="rond sluit" aria-label="Sluiten"><svg class="ic" aria-hidden="true"><use href="#i-sluit"/></svg></button></div>
+  <nav id="versies" aria-label="Versies"></nav>
+</aside>
+
+<aside id="info" class="paneel" aria-label="Maten en beelden" hidden>
+  <div class="kop"><h2 id="infonaam"></h2><button class="rond sluit" aria-label="Sluiten"><svg class="ic" aria-hidden="true"><use href="#i-sluit"/></svg></button></div>
+  <div class="rol"><p id="tekst"></p><h3>Beelden</h3><div id="beelden"></div><h3>Maten</h3><dl id="maten"></dl></div>
+</aside>
 
 <p id="hint" role="status"></p>
 <div id="stick" aria-hidden="true"><i></i></div>
-<footer><nav id="plekken" aria-label="Standpunten"></nav></footer>
+<footer class="vlak">
+  <div id="groepen" role="group" aria-label="Soort standpunt"></div><button id="strook" class="rond" aria-expanded="true" aria-controls="plekken" aria-label="Standpunten in- of uitklappen"><svg class="ic" aria-hidden="true"><use href="#i-neer"/></svg></button>
+  <nav id="plekken" aria-label="Standpunten"></nav>
+</footer>
 
-<div id="laden"><div><b id="laadtekst">Tuin laden</b><div class="balk"><i id="balk"></i></div></div></div>
+<div id="laden"><img id="voorbeeld" alt=""><div><b id="laadtekst">Tuin laden</b><div class="balk"><i id="balk"></i></div></div></div>
 
 <dialog id="galerij" aria-label="Gerenderde beelden">
   <img id="foto" alt="">
-  <div class="onder"><button id="vorige">Vorige</button><span id="teller"></span><button id="volgende">Volgende</button><button id="sluit">Sluiten</button></div>
+  <button id="vorige" class="rond" aria-label="Vorig beeld"><svg class="ic" aria-hidden="true"><use href="#i-links"/></svg></button><button id="volgende" class="rond" aria-label="Volgend beeld"><svg class="ic" aria-hidden="true"><use href="#i-rechts"/></svg></button>
+  <span id="teller"></span><button id="sluit" class="rond" aria-label="Sluiten"><svg class="ic" aria-hidden="true"><use href="#i-sluit"/></svg></button>
 </dialog>
 <noscript>Deze pagina heeft JavaScript nodig om de tuin in 3D te tonen.</noscript>
-<script type="module" src="tuin.js?v=16"></script>
+<script type="module" src="tuin.js?v=17"></script>
 </body>
 </html>

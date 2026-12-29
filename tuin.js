@@ -153,10 +153,12 @@ async function haal(url,voort){
   for(;;){const {done,value}=await l.read();if(done)break;d.push(value);n+=value.length;voort(Math.min(1,n/tot))}
   return new Blob(d).arrayBuffer();
 }
+// eerste keer: schermvullend beeld met balk; daarna blijft de tuin staan en loopt er een streep onder de titel
+function voortgang(f,v){if(v){$('#laadtekst').textContent=v.naam+' laden';if(!nu)$('#voorbeeld').src=A+`plek/${v.id}_10.webp${V}`;$('#titel').classList.add('laadt')}$('#balk').style.width=$('#streep').style.width=f*100+'%'}
 async function laadVersie(id){
   if(klaar.has(id))return klaar.get(id);
-  $('#balk').style.width='0';$('#laadtekst').textContent=versies.find(v=>v.id===id).naam+' laden';$('#laden').classList.remove('weg');
-  const [buf,meta]=await Promise.all([haal(A+`modellen/${id}.glb${V}`,f=>$('#balk').style.width=f*92+'%'),fetch(A+`modellen/${id}.json${V}`).then(r=>r.json())]);
+  voortgang(0,versies.find(v=>v.id===id));
+  const [buf,meta]=await Promise.all([haal(A+`modellen/${id}.glb${V}`,f=>voortgang(f*.92)),fetch(A+`modellen/${id}.json${V}`).then(r=>r.json())]);
   const g=(await lader.parseAsync(buf,'')).scene,r=zaad(11),extra=[],K=new THREE.Color;
   g.traverse(o=>{if(!o.isMesh)return;
     const n=o.material.name,d=meta.mats[n]||{};o.material=materiaal(n,d);const door=o.material.transparent;
@@ -167,7 +169,7 @@ async function laadVersie(id){
   for(const [o,n] of extra){const x=gras(o,n);if(x)g.add(x)}
   g.add(bomen(meta.trees));
   const b=atob(meta.walk.data),kaart=new Uint8Array(b.length);for(let i=0;i<b.length;i++)kaart[i]=b.charCodeAt(i);
-  meta.walk.kaart=kaart;$('#balk').style.width='100%';
+  meta.walk.kaart=kaart;voortgang(1);
   const v={id,g,meta};klaar.set(id,v);return v;
 }
 async function zetLicht(){
@@ -178,27 +180,39 @@ async function zetLicht(){
 }
 async function kies(id,start){
   const mijn=++verzoek;let v;
-  try{v=await laadVersie(id)}catch(e){console.error(e);$('#laden').classList.remove('weg');$('#laadtekst').textContent='Laden lukte niet. Ververs de pagina om het opnieuw te proberen.';return}
+  try{v=await laadVersie(id)}catch(e){console.error(e);$('#titel').classList.remove('laadt');const m='Laden lukte niet. Ververs de pagina om het opnieuw te proberen.';if(nu)tip(m);else $('#laadtekst').textContent=m;return}
   if(mijn!==verzoek)return;
   if(nu){scene.remove(nu.g);if(licht&&nu!==v){nu.g.traverse(o=>{if(o.isMesh)o.geometry.dispose()});klaar.delete(nu.id)}}
   nu=v;scene.add(v.g);
-  const i=versies.find(x=>x.id===id);$('#naam').textContent='Maten en beelden';$('#tekst').textContent=i.tekst;
+  const i=versies.find(x=>x.id===id);$('#naam').textContent=$('#infonaam').textContent=i.naam;$('#onder').textContent=i.onder;$('#tekst').textContent=i.tekst;maakBeelden(i);const n=versies.indexOf(i);$('#vorigeversie').disabled=!n;$('#volgendeversie').disabled=n===versies.length-1;
   $('#maten').replaceChildren(...i.maten.map(([a,b])=>{const d=document.createElement('div'),t=document.createElement('dt'),e=document.createElement('dd');t.textContent=a;e.textContent=b;d.append(t,e);return d}));
-  for(const b of $('#versies').children){b.setAttribute('aria-pressed',b.dataset.id===id);if(b.dataset.id===id)b.parentNode.scrollLeft=b.offsetLeft+b.offsetWidth/2-b.parentNode.clientWidth/2}
+  for(const b of $('#versies').children){b.setAttribute('aria-pressed',b.dataset.id===id);if(b.dataset.id===id)b.scrollIntoView({block:'nearest'})}
   maakPlekken();await zetLicht();if(start)naarPlek(plekken()[0],true);else if(lopen)opDeGrond();
-  $('#laden').classList.add('weg');setTimeout(()=>$('#laden').classList.add('stil'),500);bewaar();vies();
+  $('#laden').classList.add('weg');$('#titel').classList.remove('laadt');bewaar();vies();
 }
 const bewaar=()=>history.replaceState(null,'','#'+nu.id+(avond?'-avond':''));
 
 // ---------------------------------------------------------------- standpunten
-const PLEK=[['10','Overzicht'],['20','Vanaf appartement'],['2','Vogelvlucht'],['3','Vanuit de pui'],['18','Woonkamer'],['9','Terras'],['23','Parasol'],['21','Terras naar straat'],['22','Moestuin'],['25','Kraan'],['14','Overkapping'],['24','Zitbank en latten'],['15','Doorgang'],['12','Vuurplek'],['16','Hangmat'],['13','Zijkant'],['4','Voortuin'],['19','Straatkant'],['7','Schuur'],['17','Poort'],['1','Achterin'],['6','Oprit'],['5','Bovenaf']];
+const GROEP=[['Overzicht',[['10','Overzicht'],['2','Vogelvlucht'],['5','Van boven'],['1','Achterin'],['20','Vanaf appartement']]],
+  ['Terras',[['9','Terras'],['23','Parasol'],['21','Naar de straat'],['3','Vanuit de pui'],['18','Woonkamer']]],
+  ['Overkapping',[['14','Overkapping'],['24','Zitbank en latten'],['15','Doorgang'],['13','Langs het huis']]],
+  ['Tuin',[['12','Vuurplek'],['16','Hangmat'],['22','Moestuin'],['25','Kraan']]],
+  ['Rondom',[['17','Poort'],['7','Schuur'],['6','Oprit'],['19','Straatkant'],['4','Voortuin']]]];
+const PLEK=GROEP.flatMap(g=>g[1]);let groep=0,hier='10';
 // bovenste woonlaag van het geplande gebouw, 100 m verderop (7 lagen van 3 m, plek geschat): bij elke versie te vergelijken, met inzoomen
 const FLAT={n:'20',t:'Vanaf appartement',c:{pos:[-99.4,19.6,-17],dir:[.9834,-.1809,-.0122]}};
-const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id)||n==='4'&&!['v3','v4','v5','v6'].includes(nu.id))return[];if(n==='20')return[FLAT];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
-function maakPlekken(){$('#plekken').replaceChildren(...plekken().map(p=>{const b=document.createElement('button');b.textContent=p.t;b.onclick=()=>naarPlek(p);return b}))}
+const plekken=()=>PLEK.flatMap(([n,t])=>{if(n==='12'&&!/^v/.test(nu.id)||n==='1'&&['v4','v5','v6'].includes(nu.id)||n==='4'&&!['v3','v4','v5','v6'].includes(nu.id))return[];if(n==='20')return[FLAT];const c=nu.meta.cams.find(c=>c.name.startsWith(`Camera ${n} `));return c?[{n,t,c}]:[]});
+function maakPlekken(){
+  const p=plekken(),in_=g=>p.filter(x=>GROEP[g][1].some(([n])=>n===x.n));if(!in_(groep).length)groep=0;
+  $('#groepen').replaceChildren(...GROEP.flatMap(([naam],g)=>{if(!in_(g).length)return[];const b=document.createElement('button');b.textContent=naam;b.setAttribute('aria-pressed',g===groep);b.onclick=()=>{groep=g;strook(true);maakPlekken()};return b}));
+  $('#plekken').replaceChildren(...in_(groep).map(x=>{const b=document.createElement('button'),m=document.createElement('img'),s=document.createElement('span');m.alt='';m.loading='lazy';m.onerror=()=>m.remove();m.src=A+`plek/${nu.id}_${x.n}.webp${V}`;s.textContent=x.t;b.append(m,s);b.dataset.n=x.n;if(x.n===hier)b.setAttribute('aria-current','true');b.onclick=()=>naarPlek(x);return b}));
+}
+function strook(a){document.body.classList.toggle('dicht',!a);$('#strook').setAttribute('aria-expanded',a)}
+const merk=n=>{hier=n;for(const b of $('#plekken').children)b.dataset.n===n?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')};
 let vlucht=null,kijker=false;
 function ver(a){if(a===kijker)return;kijker=a;cam.near=a?4:.06;sleep.maxDistance=a?135:55;scene.fog.near=a?160:70;maat()}
 function naarPlek(p,direct){
+  merk(p.n);
   ver(p.n==='20');const hoog=['10','2','5','6','19','20'].includes(p.n),pos=new THREE.Vector3(...p.c.pos),dir=new THREE.Vector3(...p.c.dir).normalize();
   if(p.n==='5'){pos.set(5.4,innerWidth<innerHeight?34:25,-15.5);dir.set(0,-1,-.02).normalize()}
   modus(!hoog,true);
@@ -220,7 +234,8 @@ function opDeGrond(){
 function modus(l,stil){
   if(l===lopen&&stil)return;if(l)ver(false);lopen=l;document.body.classList.toggle('loop',l);sleep.enabled=!l;toets.clear();stok.x=stok.y=0;
   for(const b of $('#modus').children)b.setAttribute('aria-pressed',(b.dataset.w==='loop')===l);
-  if(!stil){vlucht=null;
+  if(l&&raak)strook(false);
+  if(!stil){vlucht=null;merk('');
     if(l){const e=new THREE.Euler().setFromQuaternion(cam.quaternion,'YXZ');gier=e.y;knik=Math.max(-.35,Math.min(.2,e.x));const d=sleep.target;voet.set(d.x,0,d.z);if(cam.position.y<2.6)voet.set(cam.position.x,0,cam.position.z);opDeGrond()}
     else{const d=cam.getWorldDirection(new THREE.Vector3);sleep.target.copy(cam.position).addScaledVector(d,5);sleep.target.y=Math.max(.1,sleep.target.y)}}
   if(l)tip(raak?'Loop met de knop linksonder en sleep om rond te kijken':'Loop met de pijltjes of WASD en sleep om rond te kijken');vies();
@@ -237,7 +252,7 @@ const LT=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!LT.includes(k)||e.ctrlKey||e.metaKey||e.altKey||$('#galerij').open)return;if(k!=='shift'){if(!lopen){if(document.activeElement!==doek&&document.activeElement!==document.body)return;modus(true)}e.preventDefault();vlucht=null}toets.add(k);vies()});
 addEventListener('keyup',e=>toets.delete(e.key.toLowerCase()));addEventListener('blur',()=>toets.clear());
 let kijk=null;
-doek.addEventListener('pointerdown',e=>{doek.focus({preventScroll:true});if(vlucht){vlucht=null}if(lopen&&!kijk){kijk={id:e.pointerId,x:e.clientX,y:e.clientY};doek.setPointerCapture(e.pointerId)}});
+doek.addEventListener('pointerdown',e=>{doek.focus({preventScroll:true});if(smal())paneel();if(vlucht){vlucht=null}if(lopen&&!kijk){kijk={id:e.pointerId,x:e.clientX,y:e.clientY};doek.setPointerCapture(e.pointerId)}});
 doek.addEventListener('pointermove',e=>{if(!kijk||e.pointerId!==kijk.id)return;gier+=(e.clientX-kijk.x)*.0042;knik=Math.max(-1.3,Math.min(1.3,knik+(e.clientY-kijk.y)*.0042));kijk.x=e.clientX;kijk.y=e.clientY;vies()});
 for(const n of ['pointerup','pointercancel'])doek.addEventListener(n,e=>{if(kijk?.id===e.pointerId)kijk=null});
 const st=$('#stick'),kn=st.firstElementChild;let sid=null;
@@ -277,13 +292,24 @@ function teken(mooi){
 }
 
 // ---------------------------------------------------------------- knoppen
-$('#versies').replaceChildren(...versies.map(v=>{const b=document.createElement('button');b.dataset.id=v.id;b.textContent=v.kort;b.title=v.naam;b.setAttribute('aria-pressed','false');b.onclick=()=>nu?.id!==v.id&&kies(v.id);return b}));
-$('#modus').onclick=e=>{const w=e.target.dataset.w;if(w&&nu&&(w==='loop')!==lopen)modus(w==='loop')};
-$('#licht').onclick=e=>{const w=e.target.dataset.w;if(w&&nu){avond=w==='avond';lichtknop();zetLicht();bewaar()}};
+const smal=()=>innerWidth<760,PAN=[['#versiepaneel','#kiesversie'],['#info','#kiesinfo']];
+function paneel(open){                              // links de versies, rechts maten en beelden; op een telefoon een tegelijk
+  for(const [p,k] of PAN){const a=p===open?$(p).hidden:smal()||!open?false:!$(p).hidden;$(p).hidden=!a;$(k).setAttribute('aria-expanded',a)}
+  if(open==='#versiepaneel')$('#versies [aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+}
+for(const [p,k] of PAN){$(k).onclick=()=>paneel(p);$(p).querySelector('.sluit').onclick=()=>{paneel(p);$(k).focus()}}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#galerij').open)paneel()});
+$('#versies').replaceChildren(...versies.map(v=>{const b=document.createElement('button'),m=document.createElement('img'),s=document.createElement('span'),n=document.createElement('b'),o=document.createElement('small');b.dataset.id=v.id;m.alt='';m.loading='lazy';m.src=A+`plek/${v.id}_10.webp${V}`;n.textContent=v.naam;o.textContent=v.onder;s.append(n,o);b.append(m,s);b.setAttribute('aria-pressed','false');b.onclick=()=>{if(smal())paneel();if(nu?.id!==v.id)kies(v.id)};return b}));
+const buur=d=>{const v=versies[versies.findIndex(v=>v.id===nu?.id)+d];if(nu&&v)kies(v.id)};
+$('#vorigeversie').onclick=()=>buur(-1);$('#volgendeversie').onclick=()=>buur(1);$('#strook').onclick=()=>strook(document.body.classList.contains('dicht'));
+if(document.fullscreenEnabled)$('#vol').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();else $('#vol').hidden=true;
+function maakBeelden(i){$('#beelden').replaceChildren(...i.beelden.map((n,k)=>{const b=document.createElement('button'),m=document.createElement('img');m.alt='';m.loading='lazy';m.src=A+`beelden/${n}.webp${V}`;b.setAttribute('aria-label',`Beeld ${k+1} van ${i.beelden.length} groot bekijken`);b.append(m);b.onclick=()=>{foto=k;toon(0);gal.showModal()};return b}))}
+$('#modus').onclick=e=>{const w=e.target.closest('[data-w]')?.dataset.w;if(w&&nu&&(w==='loop')!==lopen)modus(w==='loop')};
+$('#licht').onclick=e=>{const w=e.target.closest('[data-w]')?.dataset.w;if(w&&nu){avond=w==='avond';lichtknop();zetLicht();bewaar()}};
 const lichtknop=()=>{for(const b of $('#licht').children)b.setAttribute('aria-pressed',(b.dataset.w==='avond')===avond)};
 let foto=0;const gal=$('#galerij'),fl=()=>versies.find(v=>v.id===nu.id).beelden;
 const toon=d=>{const l=fl();foto=(foto+d+l.length)%l.length;$('#foto').src=A+`beelden/${l[foto]}.webp${V}`;$('#foto').alt=`Render ${foto+1} van ${versies.find(v=>v.id===nu.id).naam}`;$('#teller').textContent=`${foto+1} van ${l.length}`;$('#vorige').hidden=$('#volgende').hidden=l.length<2};
-$('#toonbeelden').onclick=()=>{foto=0;toon(0);gal.showModal()};$('#vorige').onclick=()=>toon(-1);$('#volgende').onclick=()=>toon(1);$('#sluit').onclick=()=>gal.close();
+$('#vorige').onclick=()=>toon(-1);$('#volgende').onclick=()=>toon(1);$('#sluit').onclick=()=>gal.close();
 gal.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')toon(-1);if(e.key==='ArrowRight')toon(1)});gal.addEventListener('click',e=>{if(e.target===gal)gal.close()});
 
 const [h0,h1]=location.hash.slice(1).split('-');avond=h1==='avond';lichtknop();
