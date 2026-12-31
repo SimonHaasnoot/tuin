@@ -12,14 +12,17 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 const $=s=>document.querySelector(s);
 const V=new URL(import.meta.url).search;          // versie uit index.html, tegen oude bestanden in de browser
 const A='assets/',raak=matchMedia('(pointer:coarse)').matches,param=new URLSearchParams(location.search);
-const licht=param.has('licht')||raak;           // lichte weergave voor telefoons (of ?licht)
+let licht=param.has('licht')||raak;           // lichte weergave voor telefoons (of ?licht)
 document.body.classList.toggle('raak',raak);
 
 // ---------------------------------------------------------------- basis
 const doek=$('#beeld');
 let rend;
-try{rend=new THREE.WebGLRenderer({canvas:doek,antialias:true,powerPreference:'high-performance'})}
-catch(e){$('#laadtekst').textContent='Je browser kan geen 3D (WebGL) tonen.';throw e}
+const geen3D=async v=>(await import('./geen3d.js'+V)).geen3D(v);
+for(const [i,o] of [{antialias:true,powerPreference:'high-performance'},{antialias:true},{antialias:false,powerPreference:'low-power'}].entries())   // eerst mooi, dan steeds zuiniger
+  try{rend=new THREE.WebGLRenderer({canvas:doek,...o});if(i)licht=true;break}catch(e){console.warn('3D poging',i+1,e.message)}
+if(!rend){await geen3D(false);throw new Error('geen WebGL')}
+let kwijt;doek.addEventListener('webglcontextlost',()=>{kwijt=setTimeout(()=>geen3D(true),5000)});doek.addEventListener('webglcontextrestored',()=>{clearTimeout(kwijt);rend.shadowMap.needsUpdate=true;vies()});
 rend.toneMapping=THREE.AgXToneMapping;rend.shadowMap.enabled=true;rend.shadowMap.type=THREE.PCFSoftShadowMap;rend.shadowMap.autoUpdate=false;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.06,400);
 scene.fog=new THREE.Fog(0xb9c0c6,70,320);
@@ -187,12 +190,15 @@ async function zetLicht(){
   rend.toneMappingExposure=avond?3.6:1.55;scene.fog.color.set(avond?0x232a3a:0xb4c3d2);zon.visible=!avond;for(const m of gloei)m.emissiveIntensity=avond?1.2:m.userData.nacht?0:.5;
   if(gloed)gloed.enabled=avond;for(const m of scene.getObjectsByProperty('name','ledgloed'))m.visible=avond;rend.shadowMap.needsUpdate=true;vies();
 }
+let recent=[];
 async function kies(id,start){
   const mijn=++verzoek;let v;
   try{v=await laadVersie(id)}catch(e){console.error(e);$('#titel').classList.remove('laadt');const m='Laden lukte niet. Ververs de pagina om het opnieuw te proberen.';if(nu)tip(m);else $('#laadtekst').textContent=m;return}
   if(mijn!==verzoek)return;
-  if(nu){scene.remove(nu.g);if(licht&&nu!==v){nu.g.traverse(o=>{if(o.isMesh)o.geometry.dispose()});klaar.delete(nu.id)}}
+  if(nu)scene.remove(nu.g);
   nu=v;scene.add(v.g);
+  recent=[id,...recent.filter(x=>x!==id)];         // alleen de laatste versies blijven in de videokaart, anders loopt die vol
+  for(const x of recent.splice(licht?1:3)){const oud=klaar.get(x);klaar.delete(x);oud?.g.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.isInstancedMesh)o.dispose()}})}
   const i=versies.find(x=>x.id===id);$('#naam').textContent=$('#infonaam').textContent=i.naam;$('#onder').textContent=i.onder;$('#tekst').textContent=i.tekst;maakBeelden(i);const n=versies.indexOf(i);$('#vorigeversie').disabled=!n;$('#volgendeversie').disabled=n===versies.length-1;
   $('#maten').replaceChildren(...i.maten.map(([a,b])=>{const d=document.createElement('div'),t=document.createElement('dt'),e=document.createElement('dd');t.textContent=a;e.textContent=b;d.append(t,e);return d}));
   for(const b of $('#versies').children){b.setAttribute('aria-pressed',b.dataset.id===id);if(b.dataset.id===id)b.scrollIntoView({block:'nearest'})}

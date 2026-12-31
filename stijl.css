@@ -116,3 +116,18 @@ dialog .rond:hover{background:#343c34}
 }
 @media(max-height:560px) and (min-width:760px){body{--strook:142px}#plekken button{width:112px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* als 3D niet start */
+.geen3d>header,.geen3d>footer,.geen3d>canvas,.geen3d>#hint,.geen3d>#stick,.geen3d>.paneel{display:none!important}
+#geen3d{position:fixed;inset:0;overflow:auto;padding:max(32px,7vh) max(20px,calc(50vw - 520px)) 48px}
+#geen3d h1{font-size:clamp(26px,4vw,36px);line-height:1.15;margin:0 0 12px;text-wrap:balance}
+#geen3d h2{font-size:21px;margin:44px 0 12px}
+#geen3d p,#geen3d ol{max-width:64ch;color:var(--zacht);margin:0 0 16px}
+#geen3d ol{padding-left:22px}#geen3d li{margin:6px 0}
+#g-opnieuw{background:var(--licht);color:var(--donker);min-height:44px;padding:0 20px}
+#g-opnieuw:hover{background:#fff}
+#geen3d label{display:block;font-size:14px;color:var(--zacht);margin-bottom:6px}
+#g-versie{font:inherit;color:inherit;background:#23292380;border:1px solid var(--op2);border-radius:8px;min-height:44px;padding:0 12px;margin-bottom:16px;max-width:100%}
+#g-versie option{background:#171b17}
+#g-beelden{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px}
+#g-beelden img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
